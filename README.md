@@ -1,0 +1,96 @@
+# Magpie Manager for Paseo
+
+在 Paseo 桌面端和手机端管理同一台主机上的 Pi、Codex、Claude Code，以及它们使用的模型、资源和会话。
+
+> **必须先安装 [Magpie](https://usemagpie.ai/docs/start) 并开启 Web 管理服务。** 插件只提供管理面板，安装包不含 Magpie。请在运行 Paseo daemon 的主机上，用同一个系统账户完成安装。手机只需连接这台 Paseo 主机。
+
+[配置 Magpie](docs/setup.md) · [下载插件包](https://github.com/Holin-ai/magpie-manager/releases/latest) · [使用说明](#使用说明) · [常见问题](#常见问题)
+
+## 安装
+
+1. 确认主机已安装 Paseo 0.15.0 或更高版本，并已启用插件。运行 `paseo --version` 和 `magpie --version` 检查版本。
+2. 按 [Magpie 安装与连接指南](docs/setup.md) 开启本机管理 API，配置相同的 Web 密钥。已有服务可直接看[已有 Magpie 服务](docs/setup.md#已有-magpie-服务)。
+3. 选择下面一种方式安装插件，随后运行 `paseo plugin ls magpie-manager`，状态应为 `running`。
+4. 在 Paseo 侧边栏打开 **Magpie**，或在命令中心搜索 **Magpie Manager**。看到本机 Agent 和用量后，说明管理 API 已连通。
+
+### 通过 GitHub 安装
+
+在 **Paseo daemon 主机**运行。私有仓库需要该主机的 Git 账户有读取权限。
+
+```bash
+paseo plugin add git:Holin-ai/magpie-manager --ref main
+```
+
+### 通过 ZIP 安装
+
+从 [Releases](https://github.com/Holin-ai/magpie-manager/releases/latest) 下载 `magpie-manager-v0.1.0.zip` 到主机。在下载目录运行以下命令。解压目录会成为插件运行目录，请保留它。
+
+```bash
+mkdir -p "$HOME/paseo-plugins"
+unzip magpie-manager-v0.1.0.zip -d "$HOME/paseo-plugins"
+paseo plugin add "$HOME/paseo-plugins/magpie-manager"
+```
+
+如果已有同名插件，请先用 `paseo plugin ls magpie-manager` 确认来源，避免重复安装。两种方式都由 Paseo 加载 TypeScript 入口，日常使用无需执行 `npm ci`。
+
+## 使用说明
+
+![桌面端 Agent 首页，使用演示数据](docs/desktop.png)
+
+### 第一次接入 Agent
+
+1. 在主机上安装需要使用的 Agent CLI。进入 **模型 → 供应商**，添加或选择供应商，检测并勾选需要的模型，保存设置。
+2. 回到 **Agent**，打开目标 Agent 的接入开关，选择模型和思考等级。可以只调整一个 Agent。配置变更会写入当前 Paseo 主机。
+3. 需要以后一起切回时，在 **配置方案 → 保存当前** 输入名称。方案包含各 Agent 的设置、模型列表和资源分发选择。选择方案可以先查看摘要，点击 **应用方案** 后才切换。同名保存需要确认覆盖。
+
+### 资源与会话
+
+| 操作 | 在面板中如何完成 |
+| --- | --- |
+| 分发技能 | 打开 **资源库 → Skills**。本机已有技能先导入，点选目标 Agent，核对后点击 **应用更改**。关闭面板会清空尚未提交的选择。 |
+| 配置资源 | 在 **资源库** 管理 MCP 服务、指令、Hooks 和子 Agent，确认分发目标。 |
+| 继续会话 | 在 **会话** 选择 Agent，展开项目。点击 **继续** 复制命令，在对应主机的终端执行。 |
+| 换 Agent | 打开 **换 Agent 继续**，选择目标。需要转换时，确认后由 Magpie 创建新会话，保留原会话并复制命令。 |
+| 迁移项目 | 在支持迁移的 Claude Code 原生项目点 **⋯ → 迁移项目会话**。先关闭相关编辑器和会话，输入新绝对路径并预览。确认前核对会话数、大小及路径。操作覆盖完整项目，包括筛选隐藏的记录。完成后记下恢复清单位置。 |
+| 查看用量 | 打开 **用量** 查看趋势、排行和请求日志。费用估算取决于 Magpie 的统计和定价数据。 |
+
+<p align="center">
+  <img src="docs/mobile.png" width="280" alt="手机端会话列表，演示数据">
+  <img src="docs/relocation.png" width="280" alt="Claude Code 项目迁移预览，演示数据">
+</p>
+
+界面截图使用模拟数据。桌面端使用顶部导航，窄屏使用底部导航。主题、模型收藏、最近选择及技能收藏保存在主机的 `~/.config/magpie/paseo-panel.json`。
+
+## 更新
+
+- **Magpie 本体**　打开右上角 **设置 → Magpie 本体 → 检查 Magpie 更新**，按提示确认。更新可能重启服务，建议等任务结束后操作，期间请勿重载插件。
+- **Git 安装的插件**　运行 `paseo plugin update magpie-manager`。
+- **目录安装的插件**　先备份旧目录，用新版本替换目录内容，保持路径不变，再运行 `paseo plugin reload magpie-manager`。
+
+## 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 插件显示 running，面板却连接失败 | 检查 Magpie Web 管理服务及 `MAGPIE_WEB_ORIGIN`。默认管理地址为 `http://127.0.0.1:3430`，模型网关端口 3425 用于模型请求。 |
+| 提示未设置密钥或登录失败 | 按[连接指南](docs/setup.md)检查服务和插件是否使用同一个 Web 密钥。Paseo daemon 环境变量优先于密钥文件。 |
+| 找不到 Magpie 或 Agent | 检查 daemon 用户及其 `PATH`。Magpie 还可通过 `MAGPIE_BIN` 指定可执行文件的绝对路径。安装 Agent 后刷新面板。 |
+| 私有仓库下载失败 | 确认主机有仓库读取权限，或下载 Release 中的 ZIP 使用目录安装。 |
+| 没有迁移入口 | 迁移仅适用于有工作目录的可写 Claude Code 原生项目。网关记录、只读项目和混合 WSL 环境不支持。 |
+
+插件运行在所选主机的 Paseo daemon 下，可读取会话内容、修改本机配置和调用 Magpie 更新。只在可信主机安装。请勿公开管理端口、带登录参数的链接、Web 密钥或供应商凭据。
+
+## 源码与测试
+
+`index.client.tsx` 注册界面，`client/` 包含五个页面和设置。`index.server.ts` 与 `server/` 连接同机 Magpie，`shared/` 定义 RPC。`paseo-plugin.json` 声明插件入口信息和 Paseo 版本要求。
+
+开发环境建议使用 Node.js 22.23 或更新的兼容版本，配合 npm。以下命令在源码根目录运行。
+
+```bash
+npm ci
+npm run typecheck
+npm test
+```
+
+`npm test` 使用模拟服务和测试数据。已配置本机 Magpie 的开发者还可运行 `npm run test:live` 验证只读接口。请勿将本机配置或测试日志提交到仓库。
+
+本项目基于 [Paseo Magpie Manager](https://github.com/noraluca0lwl-hub/paseo-magpie-manager) 的面板代码整理，使用 [Paseo 插件 SDK](https://paseo.sh/docs/plugins) 和 [Magpie](https://github.com/yetone/magpie) 提供的接口与图标。
