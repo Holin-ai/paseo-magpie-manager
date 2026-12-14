@@ -1,29 +1,29 @@
-# Magpie Manager for Paseo
+# Paseo Magpie Manager
 
 在 Paseo 桌面端和手机端管理同一台主机上的 Pi、Codex、Claude Code，以及它们使用的模型、资源和会话。
 
 > **必须先安装 [Magpie](https://usemagpie.ai/docs/start) 并开启 Web 管理服务。** 插件只提供管理面板，安装包不含 Magpie。请在运行 Paseo daemon 的主机上，用同一个系统账户完成安装。手机只需连接这台 Paseo 主机。
 
-[配置 Magpie](docs/setup.md) · [下载插件包](https://github.com/Holin-ai/magpie-manager/releases/latest) · [使用说明](#使用说明) · [常见问题](#常见问题)
+[配置 Magpie](docs/setup.md) · [下载插件包](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) · [使用说明](#使用说明) · [常见问题](#常见问题)
 
 ## 安装
 
 1. 确认主机已安装 Paseo 0.15.0 或更高版本，并已启用插件。运行 `paseo --version` 和 `magpie --version` 检查版本。
 2. 按 [Magpie 安装与连接指南](docs/setup.md) 开启本机管理 API，配置相同的 Web 密钥。已有服务可直接看[已有 Magpie 服务](docs/setup.md#已有-magpie-服务)。
 3. 选择下面一种方式安装插件，随后运行 `paseo plugin ls magpie-manager`，状态应为 `running`。
-4. 在 Paseo 侧边栏打开 **Magpie**，或在命令中心搜索 **Magpie Manager**。看到本机 Agent 和用量后，说明管理 API 已连通。
+4. 在 Paseo 侧边栏打开 **Magpie**，或在命令中心搜索 **Paseo Magpie Manager**。看到本机 Agent 和用量后，说明管理 API 已连通。
 
 ### 通过 GitHub 安装
 
-在 **Paseo daemon 主机**运行。私有仓库需要该主机的 Git 账户有读取权限。
+在 **Paseo daemon 主机**运行以下命令。仓库名为 `paseo-magpie-manager`，插件 ID 沿用 `magpie-manager`。已安装的用户无需因仓库改名而重装。
 
 ```bash
-paseo plugin add git:Holin-ai/magpie-manager --ref main
+paseo plugin add git:Holin-ai/paseo-magpie-manager --ref main
 ```
 
 ### 通过 ZIP 安装
 
-从 [Releases](https://github.com/Holin-ai/magpie-manager/releases/latest) 下载 `magpie-manager-v0.1.0.zip` 到主机。在下载目录运行以下命令。解压目录会成为插件运行目录，请保留它。
+从 [Releases](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) 下载插件 ZIP 到主机。以下命令使用 `v0.1.0` 的原始文件名，在下载目录运行。解压目录会成为插件运行目录，请保留它。
 
 ```bash
 mkdir -p "$HOME/paseo-plugins"
@@ -74,7 +74,7 @@ paseo plugin add "$HOME/paseo-plugins/magpie-manager"
 | 插件显示 running，面板却连接失败 | 检查 Magpie Web 管理服务及 `MAGPIE_WEB_ORIGIN`。默认管理地址为 `http://127.0.0.1:3430`，模型网关端口 3425 用于模型请求。 |
 | 提示未设置密钥或登录失败 | 按[连接指南](docs/setup.md)检查服务和插件是否使用同一个 Web 密钥。Paseo daemon 环境变量优先于密钥文件。 |
 | 找不到 Magpie 或 Agent | 检查 daemon 用户及其 `PATH`。Magpie 还可通过 `MAGPIE_BIN` 指定可执行文件的绝对路径。安装 Agent 后刷新面板。 |
-| 私有仓库下载失败 | 确认主机有仓库读取权限，或下载 Release 中的 ZIP 使用目录安装。 |
+| Git 安装失败 | 确认主机可以访问 GitHub，或下载 Release 中的 ZIP 使用目录安装。 |
 | 没有迁移入口 | 迁移仅适用于有工作目录的可写 Claude Code 原生项目。网关记录、只读项目和混合 WSL 环境不支持。 |
 
 插件运行在所选主机的 Paseo daemon 下，可读取会话内容、修改本机配置和调用 Magpie 更新。只在可信主机安装。请勿公开管理端口、带登录参数的链接、Web 密钥或供应商凭据。

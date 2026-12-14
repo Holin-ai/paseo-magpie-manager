@@ -1,6 +1,6 @@
-# 安装 Magpie 并连接 Paseo
+# Paseo Magpie Manager 安装与连接指南
 
-Magpie Manager 依赖同一台主机上的 Magpie。Paseo 客户端通过插件访问主机上的管理 API。以下步骤在运行 Paseo daemon 的用户账户下操作一次，手机端不需要另装 Magpie。
+Paseo Magpie Manager 依赖同一台主机上的 Magpie。Paseo 客户端通过插件访问主机上的管理 API。以下步骤在运行 Paseo daemon 的用户账户下操作一次，手机端不需要另装 Magpie。
 
 ## 已有 Magpie 服务
 

@@ -1,7 +1,7 @@
 {
   "name": "paseo-magpie-manager",
   "description": "Paseo management panel for a local Magpie installation",
-  "repository": "github:Holin-ai/magpie-manager",
+  "repository": "github:Holin-ai/paseo-magpie-manager",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",

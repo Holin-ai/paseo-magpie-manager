@@ -43,7 +43,7 @@ export default function contribute(client: PluginClientContext) {
   });
   client.addCommandCenterItem({
     id: "open-magpie-manager",
-    title: "Magpie Manager",
+    title: "Paseo Magpie Manager",
     icon: MAGPIE_BIRD,
     keywords: ["magpie", "provider", "relay", "中转"],
     context: "global",
