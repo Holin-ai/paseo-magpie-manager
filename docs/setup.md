@@ -1,6 +1,6 @@
-# Paseo Magpie Manager 安装与连接指南
+# Magpie 插件安装与连接指南
 
-Paseo Magpie Manager 依赖同一台主机上的 Magpie。Paseo 客户端通过插件访问主机上的管理 API。以下步骤在运行 Paseo daemon 的用户账户下操作一次，手机端不需要另装 Magpie。
+Paseo 中显示的 **Magpie** 插件（注册 ID：`paseo-magpie-manager`）依赖同一台主机上的 Magpie 本体。Paseo 客户端通过插件访问主机上的管理 API。以下步骤在运行 Paseo daemon 的用户账户下操作一次，手机端不需要另装 Magpie。
 
 ## 已有 Magpie 服务
 
@@ -21,7 +21,7 @@ Paseo Magpie Manager 依赖同一台主机上的 Magpie。Paseo 客户端通过�
 )
 ```
 
-密钥文件只放密钥本身。请勿在这里填入 GitHub 令牌或模型供应商的 API Key。修改插件端密钥文件后，已安装的插件可用 `paseo plugin reload magpie-manager` 重新加载。若改了 daemon 环境变量，需要让 daemon 重新加载环境。
+密钥文件只放密钥本身。请勿在这里填入 GitHub 令牌或模型供应商的 API Key。修改插件端密钥文件后，已安装的插件可用 `paseo plugin reload paseo-magpie-manager` 重新加载。若改了 daemon 环境变量，需要让 daemon 重新加载环境。
 
 ## 首次安装 Magpie
 
@@ -75,8 +75,8 @@ magpie --version
 ## 验证连接
 
 ```bash
-paseo plugin ls magpie-manager
-paseo plugin logs magpie-manager
+paseo plugin ls paseo-magpie-manager
+paseo plugin logs paseo-magpie-manager
 ```
 
 打开 Paseo 侧边栏的 **Magpie**。插件显示 `running` 代表插件已加载。打开 **模型 → 供应商** 确认列表可读取，再打开 **设置** 检查 Magpie 版本。管理接口和更新命令分别依赖 Web 服务与 CLI。

@@ -1,5 +1,5 @@
 /**
- * shared/contracts.ts — RPC contracts for magpie-manager.
+ * shared/contracts.ts — RPC contracts for paseo-magpie-manager.
  * Server side spawns the local `magpie` CLI; client side renders the panel.
  */
 import { defineRpc } from "@getpaseo/plugin";
@@ -22,6 +22,23 @@ export const magpieUpdate = defineRpc({
   ]),
   output: updateStatus,
 });
+
+export const contextTools = defineRpc({
+  name: "magpie.library.context-tools",
+  input: z.object({ tool: z.enum(["billion-context", "context-mode"]) }).and(z.discriminatedUnion("action", [
+    z.object({ action: z.literal("status") }),
+    z.object({ action: z.literal("install") }),
+    z.object({ action: z.literal("toggle"), agent: z.enum(["claude", "codex", "pi"]), on: z.boolean() }),
+  ])),
+  output: z.object({
+    version: z.string().optional(),
+    agents: z.array(z.object({ agent: z.string(), on: z.boolean().nullable(), blocked: z.string().optional() })),
+    message: z.string().optional(),
+  }),
+});
+
+export type ContextToolRequest = z.infer<typeof contextTools.input>;
+export type ContextToolStatus = z.infer<typeof contextTools.output>;
 
 const preferences = z.object({
   theme: z.enum(["system", "light", "dark"]).default("system"),

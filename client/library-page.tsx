@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useRpc } from '@getpaseo/plugin/client';
 import { officialApi } from '../shared/contracts';
 import { RTKPage } from './rtk-page';
 import { ProviderIcon } from './provider-icon';
@@ -13,6 +12,8 @@ import { Tabs, flow, type Colors } from './controls';
 import { type SkillControls, type Item } from './skills-list';
 import { changeTargets, primaryAgents } from './panel-data';
 import { McpArguments } from './mcp-arguments';
+import { useRpc } from '@getpaseo/plugin/client';
+import { ContextToolPage, contextToolNames } from './context-tool-page';
 
 export function LibraryPage({ data, colors:c, compact, initialAgent, ...controls }: SkillControls & {
   data:unknown; colors:Colors; compact:boolean; initialAgent:string;
@@ -56,9 +57,10 @@ export function LibraryPage({ data, colors:c, compact, initialAgent, ...controls
  const [agent,setAgent]=useState(initialAgent);
  const [more,setMore]=useState(false);
  const [instructionTab,setInstructionTab]=useState('shared');
- const sections=[['skills','Skills'],['servers','MCP'],['instructions','指令'],['subagents','子代理'],['hooks','Hooks'],['rtk','RTK']];
+ const sections=[['skills','Skills'],['servers','MCP'],['instructions','指令'],['subagents','子代理'],['hooks','Hooks'],['rtk','RTK'],...contextToolNames.map(name=>[name,name])];
  const d=localData as Data;
  const [tab,setTab]=useState('skills');const [error,setError]=useState('');const [busy,setBusy]=useState(false);
+ const project=contextToolNames.find(name=>name===tab);
  const [editInstructions,setEditInstructions]=useState(false);const [shared,setShared]=useState('');const [targets,setTargets]=useState<string[]>([]);const [extras,setExtras]=useState<Record<string,string>>({});const [setId,setSetId]=useState('');
  const [server,setServer]=useState<Server|null>(null);const [old,setOld]=useState('');const [args,setArgs]=useState('[]');const [env,setEnv]=useState('{}');const [headers,setHeaders]=useState('{}');
  const [review,setReview]=useState<{path:string;body:unknown;label:string;done:()=>void}|null>(null);
@@ -76,7 +78,8 @@ export function LibraryPage({ data, colors:c, compact, initialAgent, ...controls
  return <View style={{gap:12}}>
    <Tabs colors={c} active={tab} select={select} items={compact?[...sections.slice(0,3),['more',more?'收起':'更多 ⌄']]:sections}/>
    {compact&&(more||sections.slice(3).some(([id])=>id===tab))&&<Tabs colors={c} active={tab} select={select} items={sections.slice(3)}/>}
-   {tab!=='rtk' && <Tabs colors={c} active={agent} select={setAgent} items={[["","全部"],["pi","Pi"],["codex","Codex"],["claude","Claude"],...(agent&&!primaryAgents.includes(agent)?[[agent,agent]]:[])]}/>}
+   {tab!=='rtk' && !project && <Tabs colors={c} active={agent} select={setAgent} items={[["","全部"],["pi","Pi"],["codex","Codex"],["claude","Claude"],...(agent&&!primaryAgents.includes(agent)?[[agent,agent]]:[])]}/>}
+   {project && <ContextToolPage key={project} tool={project} colors={c}/>}
  {tab==='rtk'&&<RTKPage colors={c}/>}
  {tab==='instructions'&&<><Text style={note}>只需写一次：下方开启的 Agent 会在每次对话前从各自的指令文件中读取。</Text><View style={{...card,padding:0,gap:0,overflow:'hidden'}}><Text style={{...text,fontSize:18,fontWeight:'600',padding:18}}>共享指令</Text>{d.instructions.sets.map(s=><Pressable key={s.id} onPress={()=>{openInstructions();setSetId(s.id);setShared(s.text);}} style={{padding:18,borderTopWidth:1,borderColor:c.line,flexDirection:'row',alignItems:'center',gap:14}}><Text style={text}>{s.active?'◉':'○'}</Text><View style={{flex:1}}><Text style={{...text,fontWeight:'600'}}>{s.name||'默认'}</Text><Text numberOfLines={1} style={note}>{s.text||'空'}</Text></View>{s.active&&<Text style={note}>使用中</Text>}<Text style={note}>›</Text></Pressable>)}{button('＋ 新建一套',()=>{openInstructions();setSetId(`set-${Date.now()}`);setShared('');})}</View><Text style={note}>AGENT　它们读「{d.instructions.sets.find(s=>s.active)?.name||'默认'}」 · Magpie 只写两行标记之间的部分</Text><View style={{...card,padding:0,gap:0,overflow:'hidden'}}>{d.instructions.agents.filter(entry=>!agent||entry.agent===agent).map((a,i)=><View key={a.agent} style={{flexDirection:'row',alignItems:'center',padding:12,gap:8,minHeight:70,borderTopWidth:i?1:0,borderColor:c.line}}><ProviderIcon icon={a.icon} name={a.name} size={28} color={c.text}/><Pressable style={{flex:1}} onPress={()=>openInstructions(a.agent)}><Text style={{...text,fontWeight:'600'}}>{a.name}</Text><Text style={note}>{a.path}</Text></Pressable>{!compact&&!!a.own&&<Text style={note}>{a.own} 行自有内容</Text>}<Switch accessibilityLabel={`共享指令 ${a.name}`} disabled={busy} value={a.on} onValueChange={on=>{setBusy(true);setError('');void act('library/instructions/save',{agents:d.instructions.agents.filter(v=>v.agent===a.agent?on:v.on).map(v=>v.agent)}).catch(e=>setError(String(e))).finally(()=>setBusy(false));}}/><Text style={note}>›</Text></View>)}</View></>}
  {tab==='servers'&&<>{button('＋ 添加 MCP 服务器',()=>openServer())}{!servers.length&&<View style={card}><Text style={note}>尚无 MCP 服务器</Text></View>}{servers.map(s=><View key={s.name} style={card}><Text style={{...text,fontWeight:'600'}}>{s.name}</Text><Text style={note}>{s.transport} · {s.agents?.length?'已配置':'待分发'}</Text><Text style={note}>分发：{s.agents?.join('、')||'未分发'}</Text><View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{button('编辑与分发',()=>openServer(s))}{button('移除',()=>{setError('');setReview({path:'library/servers/remove',body:{name:s.name},label:`从资源库及已分发 Agent 中移除「${s.name}」`,done:()=>{}});})}</View></View>)}</>}

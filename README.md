@@ -1,41 +1,16 @@
-# Paseo Magpie Manager
+# Magpie · Paseo 插件
 
-在 Paseo 桌面端和手机端管理同一台主机上的 Pi、Codex、Claude Code，以及它们使用的模型、资源和会话。
+在 Paseo 桌面端和手机端管理同一台主机上的 **Pi、Codex、Claude Code**：切换模型、分发资源、继续会话并查看用量。
 
-> **必须先安装 [Magpie](https://usemagpie.ai/docs/start) 并开启 Web 管理服务。** 插件只提供管理面板，安装包不含 Magpie。请在运行 Paseo daemon 的主机上，用同一个系统账户完成安装。手机只需连接这台 Paseo 主机。
+![桌面端：Pi、Codex 和 Claude Code 的接入状态、配置方案和今日用量](docs/desktop.png)
 
-[配置 Magpie](docs/setup.md) · [下载插件包](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) · [使用说明](#使用说明) · [常见问题](#常见问题)
+[使用说明](#使用说明) · [手机预览](#手机预览) · [安装](#安装) · [下载 ZIP](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest)
 
-## 安装
-
-1. 确认主机已安装 Paseo 0.15.0 或更高版本，并已启用插件。运行 `paseo --version` 和 `magpie --version` 检查版本。
-2. 按 [Magpie 安装与连接指南](docs/setup.md) 开启本机管理 API，配置相同的 Web 密钥。已有服务可直接看[已有 Magpie 服务](docs/setup.md#已有-magpie-服务)。
-3. 选择下面一种方式安装插件，随后运行 `paseo plugin ls magpie-manager`，状态应为 `running`。
-4. 在 Paseo 侧边栏打开 **Magpie**，或在命令中心搜索 **Paseo Magpie Manager**。看到本机 Agent 和用量后，说明管理 API 已连通。
-
-### 通过 GitHub 安装
-
-在 **Paseo daemon 主机**运行以下命令。仓库名为 `paseo-magpie-manager`，插件 ID 沿用 `magpie-manager`。已安装的用户无需因仓库改名而重装。
-
-```bash
-paseo plugin add git:Holin-ai/paseo-magpie-manager --ref main
-```
-
-### 通过 ZIP 安装
-
-从 [Releases](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) 下载插件 ZIP 到主机。以下命令使用 `v0.1.0` 的原始文件名，在下载目录运行。解压目录会成为插件运行目录，请保留它。
-
-```bash
-mkdir -p "$HOME/paseo-plugins"
-unzip magpie-manager-v0.1.0.zip -d "$HOME/paseo-plugins"
-paseo plugin add "$HOME/paseo-plugins/magpie-manager"
-```
-
-如果已有同名插件，请先用 `paseo plugin ls magpie-manager` 确认来源，避免重复安装。两种方式都由 Paseo 加载 TypeScript 入口，日常使用无需执行 `npm ci`。
+这是 [Magpie](https://usemagpie.ai/docs/start) 的 Paseo 管理面板，不包含 Magpie 本体。界面显示 **Magpie**，插件注册 ID 和 GitHub 仓库名均为 `paseo-magpie-manager`。手机只需连接已配置好的 Paseo 主机。文中界面使用演示数据。
 
 ## 使用说明
 
-![桌面端 Agent 首页，使用演示数据](docs/desktop.png)
+在 Paseo 侧边栏打开 **Magpie**，或在命令中心搜索 **Magpie**。桌面端使用顶部导航，手机端使用底部导航。
 
 ### 第一次接入 Agent
 
@@ -54,18 +29,56 @@ paseo plugin add "$HOME/paseo-plugins/magpie-manager"
 | 迁移项目 | 在支持迁移的 Claude Code 原生项目点 **⋯ → 迁移项目会话**。先关闭相关编辑器和会话，输入新绝对路径并预览。确认前核对会话数、大小及路径。操作覆盖完整项目，包括筛选隐藏的记录。完成后记下恢复清单位置。 |
 | 查看用量 | 打开 **用量** 查看趋势、排行和请求日志。费用估算取决于 Magpie 的统计和定价数据。 |
 
+### 上下文工具
+
+打开 **资源库 → RTK / billion-context / context-mode**，分别查看说明、版本并开关 Pi、Codex、Claude Code。手机端在资源库的 **更多** 中找。切换后重启对应 Agent。
+
+- **RTK** 通过 Magpie 安装和更新，用来精简命令输出；Codex 还需要信任对应的 RTK 钩子。
+- **billion-context** 压缩长会话的历史消息；Codex 开关只管理 MCP 接入，需要有可用的本地 `bili` 代理，要压缩模型请求则通过 `bili codex` 启动。
+- **context-mode** 在本地保存和检索工具输出，需要主机提供 Node.js 24.15 或更新版本。
+
+![桌面端资源库：RTK 版本、说明和三个 Agent 开关](docs/rtk-desktop.png)
+
+### 手机预览
+
 <p align="center">
-  <img src="docs/mobile.png" width="280" alt="手机端会话列表，演示数据">
-  <img src="docs/relocation.png" width="280" alt="Claude Code 项目迁移预览，演示数据">
+  <img src="docs/billion-context-mobile.png" width="260" alt="手机端 billion-context 独立开关">
+  <img src="docs/context-mode-mobile.png" width="260" alt="手机端 context-mode 独立开关">
+  <img src="docs/relocation.png" width="260" alt="手机端 Claude Code 会话迁移预览">
 </p>
 
-界面截图使用模拟数据。桌面端使用顶部导航，窄屏使用底部导航。主题、模型收藏、最近选择及技能收藏保存在主机的 `~/.config/magpie/paseo-panel.json`。
+[查看手机会话列表](docs/mobile.png)
+
+## 安装
+
+1. 在 **运行 Paseo daemon 的主机**启用 Paseo 插件，需要 Paseo 0.15.0 或更新版本。用运行 daemon 的同一个系统账户安装。
+2. **先安装 Magpie 并开启 Web 管理服务**，再按[安装与连接指南](docs/setup.md)配置 Web 密钥。已有服务可直接看[已有 Magpie 服务](docs/setup.md#已有-magpie-服务)。
+3. 选下面任一方式安装插件。运行 `paseo plugin ls paseo-magpie-manager`，确认状态为 `running` 后，从 Paseo 侧边栏打开 **Magpie**。
+
+### 通过 GitHub 安装
+
+```bash
+paseo plugin add git:Holin-ai/paseo-magpie-manager --ref main
+```
+
+### 通过 ZIP 安装
+
+从 [Releases](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) 下载 `paseo-magpie-manager-v0.2.0.zip` 到主机，在下载目录运行。解压后的目录是插件的运行目录，请保留。
+
+```bash
+mkdir -p "$HOME/paseo-plugins"
+unzip paseo-magpie-manager-v0.2.0.zip -d "$HOME/paseo-plugins"
+paseo plugin add "$HOME/paseo-plugins/paseo-magpie-manager"
+```
+
+两种方式都由 Paseo 加载 TypeScript 入口，日常使用无需执行 `npm ci`。
 
 ## 更新
 
 - **Magpie 本体**　打开右上角 **设置 → Magpie 本体 → 检查 Magpie 更新**，按提示确认。更新可能重启服务，建议等任务结束后操作，期间请勿重载插件。
-- **Git 安装的插件**　运行 `paseo plugin update magpie-manager`。
-- **目录安装的插件**　先备份旧目录，用新版本替换目录内容，保持路径不变，再运行 `paseo plugin reload magpie-manager`。
+- **旧 ID 迁移**　如果还在使用 `magpie-manager`，先运行 `paseo plugin disable magpie-manager`，再按[安装](#安装)添加新 ID。新面板正常后可移除旧条目。此操作不重置同一系统账户下的 Magpie 配置、主题和收藏。
+- **Git 安装的插件**　运行 `paseo plugin update paseo-magpie-manager`。
+- **目录安装的插件**　先备份旧目录，用新版本替换目录内容，保持路径不变，再运行 `paseo plugin reload paseo-magpie-manager`。
 
 ## 常见问题
 

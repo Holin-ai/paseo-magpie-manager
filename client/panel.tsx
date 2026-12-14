@@ -6,6 +6,7 @@ import { Icon } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { officialApi, panelPreferences } from "../shared/contracts";
+import { pluginDisplayName } from "../shared/plugin-identity";
 import { officialIcons } from "./official-icons";
 import { MagpieUpdate } from "./magpie-update";
 import { modelIds, savedModelIds, formHeaders, preservedProviderSettings } from './provider-form';
@@ -191,7 +192,7 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
   </View>;
   return <View onLayout={event=>setWidth(event.nativeEvent.layout.width)} style={{flex:1,minWidth:0,minHeight:0,backgroundColor:c.bg}}>
     <View style={{...flow,flexWrap:'nowrap',paddingHorizontal:compact?14:22,minHeight:58,backgroundColor:c.card,borderBottomWidth:1,borderColor:c.line}}>
-      <Icon icon={officialIcons.magpie} size={26} color={c.text}/><Text style={{...text,fontWeight:'700',fontSize:17}}>Magpie</Text>
+      <Icon icon={officialIcons.magpie} size={26} color={c.text}/><Text style={{...text,fontWeight:'700',fontSize:17}}>{pluginDisplayName}</Text>
       {compact?<View style={{flex:1}}/>:navigation}
       {loading?<ActivityIndicator color={c.purple}/>:button('刷新',()=>void refresh())}
       <Pressable accessibilityRole="button" accessibilityLabel={page==='settings'?'关闭设置':'设置'} disabled={busy}

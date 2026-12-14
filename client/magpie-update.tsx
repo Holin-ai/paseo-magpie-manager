@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { magpieUpdate } from "../shared/contracts";
+import { pluginId } from "../shared/plugin-identity";
 import { officialIcons } from "./official-icons";
 
-const queryKey = ["magpie-manager", "update"];
+const queryKey = [pluginId, "update"];
 
 export function MagpieUpdate({ colors, refresh }: {
   colors: { card: string; line: string; pill: string; text: string; muted: string; red: string };

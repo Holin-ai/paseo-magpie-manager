@@ -1,5 +1,5 @@
 /**
- * index.server.ts — magpie-manager server entry.
+ * index.server.ts — paseo-magpie-manager server entry.
  * Bridges the client panel to the local magpie CLI (CRUD) and gateway (quotas).
  */
 import type { PluginServerContext } from "@getpaseo/plugin/server";
@@ -8,8 +8,9 @@ import {
   quotaJson, listAgents, setAgentModel, listGroups, addGroup, removeGroup, listModels,
 } from "./shared/contracts";
 import { runMagpie, parseProviders } from "./server/magpie-cli";
-import { magpieUpdate, officialApi, panelPreferences } from "./shared/contracts";
+import { contextTools, magpieUpdate, officialApi, panelPreferences } from "./shared/contracts";
 import { createUpdater } from "./server/magpie-update";
+import { contextRuntimePath, manageContextTool } from "./server/context-tools";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { homedir } from "node:os";
 import { officialRequest } from "./server/official-api";
@@ -25,6 +26,12 @@ async function fetchQuotas(): Promise<string> {
 
 export default function contribute(server: PluginServerContext) {
   server.handle(magpieUpdate, createUpdater(runMagpie));
+  server.handle(contextTools, manageContextTool);
+  server.addHook("agent.open.before", async ({ request }) => {
+    if (request.purpose !== "interactive") return;
+    const path = await contextRuntimePath(request.provider, request.env.PATH);
+    if (path) return { ...request, env: { ...request.env, PATH: path } };
+  });
   let preferenceQueue = Promise.resolve();
   server.handle(panelPreferences, async ({ theme, list, value, add }) => {
     const dir = `${homedir()}/.config/magpie`;

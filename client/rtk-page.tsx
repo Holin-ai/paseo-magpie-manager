@@ -1,15 +1,76 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Switch, Text, View } from 'react-native';
-import { useRpc } from '@getpaseo/plugin/client';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { openExternalUrl, useRpc } from '@getpaseo/plugin/client';
 import { officialApi } from '../shared/contracts';
+import { flow, type Colors } from './controls';
 import { ProviderIcon } from './provider-icon';
-type Colors = { text:string; muted:string; card:string; line:string; pill:string; green:string };
-type RTK = { path?:string; version?:string; install?:string; offPath?:boolean; agents?:{id:string;name:string;icon?:string;on:boolean;blocked?:string;noHook?:boolean}[]; gain?:{saved:number;pct:number;commands:number}; note?:string };
-export function RTKPage({colors:c}:{colors:Colors}) {
- const rpc=useRpc(officialApi);const [data,setData]=useState<RTK>({});const [busy,setBusy]=useState(false);const [error,setError]=useState('');const lock=useRef(false);const alive=useRef(true);
- const run=async(path='library/rtk',body?:unknown)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{const r=await rpc({path,method:body===undefined?'GET':'POST',body});if(!r.ok)throw new Error(r.error||'RTK 请求失败');if(alive.current)setData(r.data as RTK);}catch(e){if(alive.current)setError(String(e));}finally{lock.current=false;if(alive.current)setBusy(false);}};
- useEffect(()=>{alive.current=true;void run();return()=>{alive.current=false;};},[]);
- const text={color:c.text,fontSize:15};const note={color:c.muted,fontSize:14,lineHeight:24};const card={backgroundColor:c.card,borderRadius:18,borderWidth:1,borderColor:c.line,overflow:'hidden' as const};
- const button=(label:string,fn:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={fn} style={{paddingHorizontal:14,paddingVertical:9,borderRadius:9,borderWidth:1,borderColor:c.line,opacity:busy?.5:1}}><Text style={text}>{label}</Text></Pressable>;
- return <View style={{gap:24}}><Text style={note}>RTK 改写 Agent 执行的命令行命令（git status、cargo test、ls…），只输出模型需要的部分，节省 token。为 Agent 打开后，Magpie 会运行 RTK 自带的安装程序。</Text><View style={{...card,padding:18,gap:12}}><Text style={{...text,fontWeight:'600',fontSize:18}}>RTK {data.version||''}</Text><Text selectable style={note}>{data.path||'尚未安装 RTK，Magpie 可以帮你安装，也可以去官网获取。'}</Text>{!data.path&&<Text selectable style={note}>{data.install}</Text>}<View style={{flexDirection:'row',gap:12,flexWrap:'wrap'}}>{button(data.path?'更新 RTK':'安装 RTK',()=>void run(data.path?'library/rtk/upgrade':'library/rtk/install',{}))}{button('获取 RTK',()=>void Linking.openURL('https://www.rtk-ai.app/').catch(e=>setError(String(e))))}{button('重新检测',()=>void run())}{data.offPath&&button('加入 Agent PATH',()=>void run('library/rtk/path',{}))}</View>{busy&&<ActivityIndicator color={c.green}/>} {!!error&&<Text accessibilityRole="alert" selectable style={{color:'#d54949'}}>{error}</Text>}{!!data.note&&<Text style={note}>{data.note}</Text>}</View><View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={note}>AGENT</Text><Text style={note}>切换后需重启对应 Agent</Text></View><View style={card}>{data.agents?.map((a,i)=><View key={a.id} style={{flexDirection:'row',alignItems:'center',gap:16,padding:20,minHeight:68,borderTopWidth:i?1:0,borderColor:c.line}}><ProviderIcon icon={a.icon} name={a.name} size={28} color={c.text}/><Text style={{...text,flex:1,fontWeight:'600'}}>{a.name}</Text>{!!a.blocked&&<Text style={{...note,color:'#c77220',flexShrink:1}}>{a.blocked}</Text>}<Switch accessibilityLabel={`RTK ${a.name}`} disabled={busy||(!a.on&&(!data.path||!!a.blocked||!!a.noHook))} value={a.on} onValueChange={on=>void run('library/rtk',{agent:a.id,on})}/></View>)}</View>{data.gain&&<Text style={note}>已执行 {data.gain.commands} 次 · 节省 {data.gain.saved} token · {data.gain.pct.toFixed(1)}%</Text>}</View>;
+import { ToolAgentSwitches, ToolButton, ToolCard, toolNote } from './tool-controls';
+
+type RTKStatus = {
+  path?: string;
+  version?: string;
+  install?: string;
+  offPath?: boolean;
+  agents?: {id: string; on: boolean; blocked?: string; noHook?: boolean}[];
+  gain?: {saved: number; pct: number; commands: number};
+  note?: string;
+};
+
+export function RTKPage({colors}: {colors: Colors}) {
+  const rpc = useRpc(officialApi);
+  const [data, setData] = useState<RTKStatus>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const locked = useRef(false);
+
+  const run = async (path = 'library/rtk', body?: unknown) => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await rpc({path, method: body === undefined ? 'GET' : 'POST', body});
+      if (!result.ok) throw new Error(result.error || 'RTK 请求失败');
+      setData(result.data as RTKStatus);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => { void run(); }, []);
+
+  const agents = (data?.agents ?? []).map(({id, on, blocked, noHook}) => ({
+    agent: id,
+    on,
+    blocked: !on ? blocked || (noHook ? '当前 Agent 不支持 RTK 钩子。' : !data?.path ? '请先安装 RTK。' : undefined) : undefined,
+  }));
+  const title = data?.version ? `RTK ${data.version}` : 'RTK';
+  const installation = data ? data.path || '尚未安装 RTK。可通过 Magpie 安装，或到官网下载。' : busy ? '正在读取主机状态' : '主机状态未确认';
+
+  return <View style={{gap: 18}}>
+    <ToolCard name={title} description="RTK 精简 Agent 执行的命令输出，减少模型读取的 token。" colors={colors} iconBackground="#303139"
+      icon={<ProviderIcon icon="rtk" name="RTK" size={24} color={colors.text}/> }>
+      <Text selectable style={toolNote(colors)}>{installation}</Text>
+      {!!data?.install && !data.path && <Text selectable style={toolNote(colors)}>{data.install}</Text>}
+      <View style={flow}>
+        {!!data && <ToolButton title={data.path ? '更新 RTK' : '安装 RTK'} colors={colors} disabled={busy}
+          onPress={() => void run(data.path ? 'library/rtk/upgrade' : 'library/rtk/install', {})}/>}
+        <ToolButton title="获取 RTK ↗" colors={colors} link onPress={() => {
+          setError('');
+          void openExternalUrl('https://www.rtk-ai.app/').catch(() => setError('无法打开 RTK 官网。'));
+        }}/>
+        <ToolButton title="重新检测" colors={colors} disabled={busy} onPress={() => void run()}/>
+        {data?.offPath && <ToolButton title="加入 Agent PATH" colors={colors} disabled={busy} onPress={() => void run('library/rtk/path', {})}/>}
+        {busy && <ActivityIndicator color={colors.green}/>}
+      </View>
+      {!!error && <Text accessibilityRole="alert" selectable style={{color: colors.red}}>{error}</Text>}
+      {!!data?.note && <Text style={toolNote(colors)}>{data.note}</Text>}
+    </ToolCard>
+    <ToolAgentSwitches name="RTK" colors={colors} busy={busy} agents={agents}
+      onToggle={(agent, on) => void run('library/rtk', {agent, on})}/>
+    {data?.gain && <Text style={toolNote(colors)}>已执行 {data.gain.commands} 次 · 节省 {data.gain.saved} token · {data.gain.pct.toFixed(1)}%</Text>}
+  </View>;
 }

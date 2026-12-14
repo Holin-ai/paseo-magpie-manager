@@ -2,6 +2,7 @@ import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plug
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 
 import { MagpieManagerPanel } from "./client/panel";
+import { pluginDisplayName, pluginId } from "./shared/plugin-identity";
 
 /** magpie's own bird — from the official web UI's favicon.svg, <style> stripped
  *  (Paseo rejects style elements); fill=currentColor follows the theme. */
@@ -11,9 +12,9 @@ function SidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
   return (
     <SidebarRow
       icon={MAGPIE_BIRD}
-      label="Magpie"
-      active={currentScreen?.screenId === "magpie-manager"}
-      onPress={() => openScreen({ screenId: "magpie-manager" })}
+      label={pluginDisplayName}
+      active={currentScreen?.screenId === pluginId}
+      onPress={() => openScreen({ screenId: pluginId })}
     />
   );
 }
@@ -21,34 +22,34 @@ function SidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
 export default function contribute(client: PluginClientContext) {
   // Full screen — reachable from the sidebar without opening an agent
   client.addScreen({
-    id: "magpie-manager",
-    title: "Magpie",
+    id: pluginId,
+    title: pluginDisplayName,
     Component: MagpieManagerPanel,
   });
 
   // Sidebar entry in the left rail
   client.addSidebarHeaderItem({
-    id: "magpie-manager",
-    title: "Magpie",
+    id: pluginId,
+    title: pluginDisplayName,
     Component: SidebarItem,
   });
 
   // Workspace panel inside an agent session
   client.addWorkspacePanel({
-    id: "magpie-manager-panel",
-    title: "Magpie",
+    id: `${pluginId}-panel`,
+    title: pluginDisplayName,
     icon: MAGPIE_BIRD,
     context: "agent",
     Component: MagpieManagerPanel,
   });
   client.addCommandCenterItem({
-    id: "open-magpie-manager",
-    title: "Paseo Magpie Manager",
+    id: `open-${pluginId}`,
+    title: pluginDisplayName,
     icon: MAGPIE_BIRD,
-    keywords: ["magpie", "provider", "relay", "中转"],
+    keywords: [pluginId, "magpie", "provider", "relay", "中转"],
     context: "global",
     onSelect: (ctx) => {
-      ctx.openScreen({ screenId: "magpie-manager" });
+      ctx.openScreen({ screenId: pluginId });
     },
   });
   return () => {};
