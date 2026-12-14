@@ -41,13 +41,9 @@
 
 ### 手机预览
 
-<p align="center">
-  <img src="docs/billion-context-mobile.png" width="260" alt="手机端 billion-context 独立开关">
-  <img src="docs/context-mode-mobile.png" width="260" alt="手机端 context-mode 独立开关">
-  <img src="docs/relocation.png" width="260" alt="手机端 Claude Code 会话迁移预览">
-</p>
-
-[查看手机会话列表](docs/mobile.png)
+| Agent | 模型 | 资源库 |
+| :---: | :---: | :---: |
+| <a href="docs/agent-mobile.png"><img src="docs/agent-mobile.png" width="260" alt="手机端 Agent：Pi、Codex 和 Claude Code 的接入与模型设置"></a> | <a href="docs/models-mobile.png"><img src="docs/models-mobile.png" width="260" alt="手机端模型：按供应商分组的模型列表、搜索与收藏"></a> | <a href="docs/library-mobile.png"><img src="docs/library-mobile.png" width="260" alt="手机端资源库：Skills 分发、MCP、指令与上下文工具入口"></a> |
 
 ## 安装
 
