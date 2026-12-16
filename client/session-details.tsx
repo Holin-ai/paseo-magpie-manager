@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from "./ui";
 import { copyText, Icon } from '@getpaseo/plugin/client/ui';
 import { SessionConversation } from './session-conversation';
 const copyIcon={svg:'<svg viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5" y="3" width="8" height="8" rx="1"/><path d="M10 12v2H2V6h2"/></g></svg>'};

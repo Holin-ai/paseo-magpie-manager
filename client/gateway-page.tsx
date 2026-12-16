@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from "./ui";
 import { copyText } from '@getpaseo/plugin/client/ui';
 import { officialApi } from '../shared/contracts';
 import { useRpc } from '@getpaseo/plugin/client';

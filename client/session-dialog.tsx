@@ -1,4 +1,4 @@
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from "./ui";
 import { useState, type ReactNode } from 'react';
 import { copyText, Icon } from '@getpaseo/plugin/client/ui';
 import { flow, heading, surface, type Colors } from './controls';

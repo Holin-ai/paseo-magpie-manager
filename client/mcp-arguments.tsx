@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from "./ui";
 import { flow, Tabs, type Colors } from './controls';
 
 export function McpArguments({colors,value,change}:{colors:Colors;value:string;change:(value:string)=>void}) {

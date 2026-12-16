@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "./ui";
 import { useRpc } from '@getpaseo/plugin/client';
 import { officialApi } from '../shared/contracts';
 type Part={role:string;kind:string;text?:string;name?:string;model?:string;cut?:number};

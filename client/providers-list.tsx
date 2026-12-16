@@ -1,4 +1,4 @@
-import {Pressable,Switch,Text,View} from 'react-native';
+import {Pressable,Switch,Text,View} from "./ui";
 import {ProviderIcon} from './provider-icon';
 export type ProviderRow={id:string;name:string;icon?:string;host?:string;off?:boolean;ready?:boolean;key?:{set?:boolean;masked?:string};account?:{user?:string;plan?:string;logins?:{on?:boolean;active?:boolean;lapsed?:boolean}[]};models?:unknown[];agents?:{id:string;name:string;icon:string;current?:boolean}[]};
 export function ProvidersList({providers,masked,busy,colors:c,onEdit,onToggle}:{providers:ProviderRow[];masked:boolean;busy:boolean;colors:{text:string;muted:string;line:string;green:string};onEdit:(id:string)=>void;onToggle:(id:string,on:boolean)=>void}){

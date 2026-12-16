@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Pressable,ScrollView,Text,View} from 'react-native';
+import {Pressable,ScrollView,Text,View} from "./ui";
 type Row=Record<string,any>;
 const num=(v:unknown)=>Number(v)||0;
 const format=(v:number)=>v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1e3?`${(v/1e3).toFixed(1)}k`:v.toFixed(v%1?1:0);

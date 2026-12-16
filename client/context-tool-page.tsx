@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openExternalUrl, useRpc } from '@getpaseo/plugin/client';
 import { Icon } from '@getpaseo/plugin/client/ui';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from "./ui";
 import { contextTools, type ContextToolRequest, type ContextToolStatus } from '../shared/contracts';
 import { flow, type Colors } from './controls';
 import { ToolAgentSwitches, ToolButton, ToolCard, toolNote } from './tool-controls';

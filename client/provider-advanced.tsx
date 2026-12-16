@@ -1,4 +1,4 @@
-import {Pressable,Switch,Text,TextInput,View} from 'react-native';
+import {Pressable,Switch,Text,TextInput,View} from "./ui";
 import {supportedSetting} from './provider-capabilities';
 export type Advanced={proxy:string;modelsURL:string;extraBody:string;http1:boolean;insecureTLS:boolean;passErrors:boolean};
 export const emptyAdvanced:Advanced={proxy:'',modelsURL:'',extraBody:'{}',http1:false,insecureTLS:false,passErrors:false};

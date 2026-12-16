@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "./ui";
 import { useRpc } from "@getpaseo/plugin/client";
 import { officialApi } from "../shared/contracts";
 import { SkillsList, type SkillControls, type Item } from './skills-list';

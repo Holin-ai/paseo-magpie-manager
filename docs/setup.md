@@ -72,6 +72,19 @@ magpie --version
 
 请使用 [Magpie 官方安装说明](https://usemagpie.ai/docs/start) 完成安装，按系统对应的方式启用本机 Web 管理服务。通过 Paseo daemon 环境提供 `MAGPIE_WEB_KEY`，必要时设置 `MAGPIE_WEB_ORIGIN` 和 `MAGPIE_BIN`。上面的 systemd 命令仅适用于 Linux。
 
+## 插件页与端口
+
+社区插件（如 `example-plugin`）会起一个只监听 `127.0.0.1` 的页面服务。端口来自插件自己的选项，不来自 magpie web：
+
+```bash
+magpie plugin options <spec> '{"servicePort":3999}'   # 写死页面端口
+magpie plugin options <spec>                          # 回读确认
+```
+
+不设 `servicePort` 时插件会落到 3430，正好撞上 magpie web；表现是 `magpie: listen tcp 127.0.0.1:3430: bind: address already in use` 并伴随 systemd 反复重启。重新安装或升级插件后如果网关又开始崩循环，先查这一项。
+
+面板左侧的 **插件** 页读取 `magpie plugin ls` 与 `magpie plugin ls --json`，逐插件显示版本、开关、页面服务端口与探活结果、提供者登录态，并给出「打开插件页」入口。页面连不上时按钮置灰，只显示端口，不伪造入口。
+
 ## 验证连接
 
 ```bash

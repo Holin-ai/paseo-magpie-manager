@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from "./ui";
 import { flow, heading, surface, Tabs, type Colors } from './controls';
 import { agentLabels, changeTargets, primaryAgents } from './panel-data';
 import { SkillInstall } from './skill-install';

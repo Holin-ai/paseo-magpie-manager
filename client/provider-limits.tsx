@@ -1,5 +1,5 @@
 import {Fragment,type ReactNode} from 'react';
-import {Pressable,Switch,Text,TextInput,View} from 'react-native';
+import {Pressable,Switch,Text,TextInput,View} from "./ui";
 import {supportedSetting} from './provider-capabilities';
 const fields=[['maxConcurrency','每个密钥／账号并发上限','0–1000'],['maxAccounts','同时使用的账号数','0–1000'],['maxRPM','每分钟请求上限','不限制'],['queueLimit','排队上限','不限'],['queueWait','最长排队时间（秒）','一直等'],['priceRate','价格倍率','例如 1'],['contexts','上下文窗口','128k 或 model=128k, *=1m'],['outputs','最大输出','32k 或 model=32k'],['compacts','压缩阈值','128k 或 model=128k'],['replyHeaders','透传响应 Headers','逗号分隔'],['passHeaders','透传请求 Headers','逗号分隔'],['fallback','回退模型','provider/model，逗号分隔']] as const;
 const flags=[['countFree','免费模型也计费用量'],['unredacted','发送未脱敏请求'],['passUserAgent','透传 User-Agent'],['limitRestOff','关闭限额触发休息'],['imageFilesOff','图片始终内联'],['nativeCompaction','使用原生压缩']] as const;

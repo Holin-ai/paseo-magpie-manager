@@ -3,7 +3,7 @@ import { officialApi } from '../shared/contracts';
 import { RTKPage } from './rtk-page';
 import { ProviderIcon } from './provider-icon';
 import { LibraryResources } from "./library-resources";
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "./ui";
 type Agent = { id: string; name: string };
 type Server = { name: string; transport: string; command?: string; args?: string[]; env?: Record<string,string>; url?: string; headers?: Record<string,string>; agents: string[]; [key:string]: unknown };
 type Instructions = { shared: string; sets: { id:string; name:string; text:string; active?:boolean }[]; agents: {agent:string; name:string; on:boolean; extra:string; icon?:string; path?:string; own?:number}[] };

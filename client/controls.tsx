@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from "./ui";
 
 export type Colors = { text:string; muted:string; line:string; pill:string; card:string; green:string; purple:string; red:string };
 export const flow = { flexDirection:'row', alignItems:'center', flexWrap:'wrap', gap:8 } as const;

@@ -14,5 +14,6 @@ export const providerIcons = [
   "sensenova-color", "snowflake-color", "sophnet-color", "spark-color", "straico-color",
   "submodel-color", "targon-color", "tencent-color", "tiangong-color", "upstage-color",
   "venice-color", "vertexai-color", "vllm-color", "voyage-color", "wenxin-color", "windsurf",
-  "workersai-color", "xiaomimimo", "xinference-color", "yi", "yuanbao-color", "zenmux", "zeroone"
+  "workersai-color", "xiaomimimo", "xinference-color", "yi", "yuanbao-color", "zenmux", "zeroone",
+  "openai-diamond", "pirate-skull"
 ];

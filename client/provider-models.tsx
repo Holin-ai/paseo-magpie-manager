@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Pressable,ScrollView,Switch,Text,TextInput,View} from 'react-native';
+import {Pressable,ScrollView,Switch,Text,TextInput,View} from "./ui";
 import {modelIds} from './provider-form';
 export function ProviderModels({models,value,onChange,busy,colors:c}:{models:{id:string;name?:string}[];value:string;onChange:(v:string)=>void;busy:boolean;colors:{text:string;muted:string;pill:string}}){
  const [query,setQuery]=useState('');const selected=modelIds(value);const unique=[...new Map(models.map(m=>[m.id,m])).values()];const filtered=unique.filter(m=>(m.id+' '+(m.name??'')).toLowerCase().includes(query.toLowerCase()));const button=(label:string,run:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={run} style={{padding:8,backgroundColor:c.pill,borderRadius:6}}><Text style={{color:c.text}}>{label}</Text></Pressable>;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from "./ui";
 import { openExternalUrl, useRpc } from '@getpaseo/plugin/client';
 import { officialApi } from '../shared/contracts';
 import { flow, type Colors } from './controls';

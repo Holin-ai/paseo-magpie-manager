@@ -1,4 +1,4 @@
-import {Pressable,Text,TextInput,View} from 'react-native';
+import {Pressable,Text,TextInput,View} from "./ui";
 export type RateDraft={days:number[];start:string;end:string;rate:string}[];
 export function rateDraft(value:unknown):RateDraft{return Array.isArray(value)?value.map(w=>({days:Array.isArray(w.days)?[...w.days]:[],start:String(w.start??''),end:String(w.end??''),rate:String(w.rate??'')})):[];}
 export function ratePayload(value:RateDraft){if(value.length>8)throw new Error('最多 8 个时段');return value.map((w,i)=>{const valid=(s:string,end:boolean)=>/^([01]?\d|2[0-3]):[0-5]\d$/.test(s)||(end&&s==='24:00');if(!valid(w.start,false)||!valid(w.end,true)||w.start===w.end||!Number.isFinite(Number(w.rate))||Number(w.rate)<=0)throw new Error(`时段 ${i+1} 的时间或倍率无效`);return {...w,rate:Number(w.rate)};});}

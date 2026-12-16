@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, Text, TextInput, View } from "./ui";
 import { useRpc } from "@getpaseo/plugin/client";
 import { officialApi } from "../shared/contracts";
 import { Tabs, type Colors } from './controls';
@@ -91,7 +91,7 @@ export function SessionsPage({ data, colors: c, wide, changeAgent, agents, agent
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 8, borderBottomWidth: isOpen ? 1 : 0, borderBottomColor: c.line }}><Pressable accessibilityLabel="展开项目会话" onPress={() => toggle(key)} style={{ flex: 1, padding: 16, flexDirection: "row", gap: 10, alignItems: "center" }}><Text style={{ ...text, width: 16 }}>{isOpen ? "⌄" : "›"}</Text><View style={{ flex: 1, gap: 4 }}><Text style={{ ...text, fontWeight: "600" }}>{cwd ? cwd.split(/[\\/]/).filter(Boolean).pop() : "未命名会话"} <Text style={note}>{shortPath(cwd, snapshot.home)}</Text></Text><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text numberOfLines={1} style={{ ...note, flexShrink: 1 }}>{subtitle}</Text><GroupCopy value={subtitle} color={c.muted} notify={setNotice} fail={setError}/></View></View></Pressable><View style={{ alignItems: "flex-end", gap: 3 }}><Text style={note}>{fmtDate(newest?.last || newest?.start)}</Text><Text style={note}>{items.length} 个会话</Text></View><SessionGroupActions cwd={cwd} members={members} colors={c} post={post} reload={() => reload()} notify={setNotice} migrated={migrated} fail={setError}/></View>
         {isOpen && items.map(session => {
           const active = detailId === session.id;
-          const readOnly = session.read_only || !!session.undeletable || session.deletable === false;
+          const undeletable = !!session.undeletable || session.deletable === false;
           const meta = [session.provider,session.models?.map(model=>model.model).filter(Boolean).join(', '),
             fmtDate(session.last || session.start),session.messages != null && session.messages + ' 条消息',
             session.size && (session.size / 1048576).toFixed(1) + ' MB',session.gateway && '网关'].filter(Boolean).join(' · ');
@@ -99,7 +99,7 @@ export function SessionsPage({ data, colors: c, wide, changeAgent, agents, agent
             <View style={{padding:12,paddingLeft:wide?20:14,backgroundColor:active?c.purple+'12':'transparent',
               borderBottomWidth:1,borderBottomColor:c.line,flexDirection:'row',gap:10,alignItems:'center',flexWrap:'wrap'}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:8,flexGrow:1,flexBasis:240,minWidth:0}}>
-                {selecting && !readOnly && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:picked.has(session.id)}}
+                {selecting && !undeletable && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:picked.has(session.id)}}
                   onPress={()=>togglePick(session.id)}><Text style={{...text,fontSize:20}}>{picked.has(session.id)?'☑':'☐'}</Text></Pressable>}
                 <Pressable accessibilityRole="button" accessibilityState={{expanded:active}} accessibilityLabel={'展开会话 '+(session.title || session.id)}
                   onPress={()=>setDetailId(active?'':session.id)} style={{flex:1,minWidth:0,gap:4}}>
@@ -111,7 +111,7 @@ export function SessionsPage({ data, colors: c, wide, changeAgent, agents, agent
               {!selecting && <View style={{flexDirection:'row',gap:8,alignItems:'center',flexWrap:'wrap',marginLeft:'auto'}}>
                 {!!session.resume && button('继续',()=>void copyResume(session))}
                 {!!session.carry.length && button('换 Agent 继续',()=>setCarryId(session.id),true)}
-                {!readOnly && <Pressable accessibilityRole="button" accessibilityLabel="删除会话" onPress={()=>setDeleteTarget(session)} style={{padding:9}}>
+                {!undeletable && <Pressable accessibilityRole="button" accessibilityLabel="删除会话" onPress={()=>setDeleteTarget(session)} style={{padding:9}}>
                   <Text style={{color:c.muted,fontSize:14}}>删除</Text>
                 </Pressable>}
               </View>}
@@ -126,7 +126,7 @@ export function SessionsPage({ data, colors: c, wide, changeAgent, agents, agent
             <SessionDetails key={detail.id} session={detail} colors={c} post={post} notify={setNotice} fail={setError} onCarry={()=>setCarryId(detail.id)}/></>:<Text style={note}>展开左侧项目，选择会话查看消息与详情</Text>}
         </View>}
       </View>
-      {selecting && <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{button(`已选 ${picked.size} 个`, () => setPicked(new Set(list.filter(item=>!item.read_only && !item.undeletable && item.deletable !== false).map(item=>item.id))))}{button("取消选择", () => { setSelecting(false); setPicked(new Set()); })}{button("移入回收站", () => void deletePicked())}</View>}
+      {selecting && <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{button(`已选 ${picked.size} 个`, () => setPicked(new Set(list.filter(item=>!item.undeletable && item.deletable !== false).map(item=>item.id))))}{button("取消选择", () => { setSelecting(false); setPicked(new Set()); })}{button("移入回收站", () => void deletePicked())}</View>}
     </>}
     {showTrash && <View style={{ gap: 10 }}>{!trash.length && <View style={{ ...box, padding: 30 }}><Text style={text}>回收站为空</Text></View>}{trash.map(t => <View key={t.key} style={box}><Text style={{ ...text, fontWeight: "600" }}>{t.title || t.id || t.key}</Text><Text style={note}>{t.agent} · {t.cwd || ""}</Text><View style={{ flexDirection: "row", gap: 8 }}>{button("恢复", () => void post("sessions/restore", { key: t.key }).then(() => reload()).catch(e => setError(String(e))))}{button("永久删除", () => void post("sessions/purge", { keys: [t.key] }).then(() => reload()).catch(e => setError(String(e))))}</View></View>)}</View>}
     <Modal visible={deleteTarget !== null} transparent animationType="fade" onRequestClose={() => setDeleteTarget(null)}><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,.35)", justifyContent: "center", padding: 20 }}><View style={{ ...box, maxWidth: 480, width: "100%", alignSelf: "center" }}><Text style={{ ...text, fontWeight: "600" }}>删除这个会话？</Text><Text style={note}>{deleteTarget?.title || deleteTarget?.id}</Text><Text style={note}>移入 Magpie 回收站，可恢复；正在写入的会话由后端保留。</Text>{button("取消", () => setDeleteTarget(null))}{button("确认删除", () => { const target = deleteTarget; setDeleteTarget(null); if (target) void deleteOne(target); })}</View></View></Modal>

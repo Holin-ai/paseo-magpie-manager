@@ -2,7 +2,7 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "./ui";
 import { magpieUpdate } from "../shared/contracts";
 import { pluginId } from "../shared/plugin-identity";
 import { officialIcons } from "./official-icons";

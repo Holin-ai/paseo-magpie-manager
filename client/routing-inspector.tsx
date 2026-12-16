@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "./ui";
 export type Seat = { id: string; name?: string; provider?: string; who?: string; model?: string; known?: boolean; used?: number; amount?: number; limit?: number; unit?: string; balance?: number; renews?: string[]; rest?: { why?: string }; window?: number; held?: boolean; capped?: number };
 export type Route = { id: number; time?: string; agent?: string; model?: string; provider?: string; done?: boolean; canceled?: boolean; status?: number; error?: string; fail?: string; ms?: number; ttft?: number; tokens?: number; out?: number; served?: string; sessionTitle?: string; group?: { name?: string; id?: string; routing?: string }; order?: Seat[]; left?: Seat[]; tries?: { id?: string; provider?: string; model?: string; status?: number; ms?: number; error?: string; fail?: string }[]; prompt?: { tokens: number; window?: number; counted?: boolean; turns?: number; parts?: { kind: string; tokens: number; items?: { name: string; tokens: number }[] }[] }; [key: string]: unknown };
 export type Palette = { text: string; muted: string; card: string; line: string; pill: string; green: string };

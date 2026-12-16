@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from "./ui";
 import { copyText } from '@getpaseo/plugin/client/ui';
 import { SessionDialog } from './session-dialog';
 import type { Colors } from './controls';
@@ -30,7 +30,7 @@ export function SessionGroupActions({cwd, members, colors, post, reload, notify,
   const [preview,setPreview] = useState<Preview | null>(null);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
-  const writable = members.filter(item => item.deletable !== false && !item.read_only && !item.undeletable);
+  const writable = members.filter(item => item.deletable !== false && !item.undeletable);
   const wsl = members[0]?.wsl || '';
   const movable = !!cwd && members.length > 0 && members.every(item => item.agent === 'claude' &&
     !item.read_only && !item.gateway && (item.wsl || '') === wsl);
@@ -90,7 +90,7 @@ export function SessionGroupActions({cwd, members, colors, post, reload, notify,
           <Text style={{...text,color:colors.red}}>删除全部会话</Text>
         </Pressable>}
       </>}
-      {dialog === 'delete' && <Text style={note}>整个项目中可删除的会话将移入回收站，包括搜索隐藏的会话。{writable.length < members.length && `保留 ${members.length-writable.length} 个只读会话。`}</Text>}
+      {dialog === 'delete' && <Text style={note}>整个项目中可删除的会话将移入回收站，包括搜索隐藏的会话。{writable.length < members.length && `保留 ${members.length-writable.length} 个不可删除会话。`}</Text>}
       {dialog === 'move' && <>
         <Text style={note}>目标项目绝对路径</Text>
         <TextInput accessibilityLabel="新的项目绝对路径" editable={!busy} autoCapitalize="none" autoCorrect={false}

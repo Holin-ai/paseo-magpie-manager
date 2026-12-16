@@ -9,6 +9,14 @@ import {
 } from "./shared/contracts";
 import { runMagpie, parseProviders } from "./server/magpie-cli";
 import { contextTools, magpieUpdate, officialApi, panelPreferences } from "./shared/contracts";
+import { magpiePlugins } from "./shared/contracts";
+import { magpieCompat } from "./shared/contracts";
+import { usageLogs } from "./shared/contracts";
+import { magpieTrash } from "./shared/contracts";
+import { clearUsageLogs } from "./server/usage-log";
+import { manageTrash, startTrashSweeper } from "./server/trash";
+import { createCompat } from "./server/compat";
+import { managePlugins } from "./server/plugins";
 import { createUpdater } from "./server/magpie-update";
 import { contextRuntimePath, manageContextTool } from "./server/context-tools";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
@@ -26,14 +34,25 @@ async function fetchQuotas(): Promise<string> {
 
 export default function contribute(server: PluginServerContext) {
   server.handle(magpieUpdate, createUpdater(runMagpie));
+  // Compatibility self-check over the panel's file-based sources; a Magpie
+  // upgrade changes them, so the first status after a version change repairs
+  // itself and reports what it touched.
+  const compat = createCompat();
+  server.handle(magpieCompat, async ({ action, ids }) =>
+    action === "repair" ? compat.repair(ids) : compat.check({ autoRepair: true }));
   server.handle(contextTools, manageContextTool);
+  // 社区插件清点：只读 `magpie plugin ls` 与页面服务探活，开关/重载按 spec 走 CLI。
+  server.handle(magpiePlugins, (input) => managePlugins(input));
+  server.handle(usageLogs, () => clearUsageLogs());
+  server.handle(magpieTrash, (input) => manageTrash(input));
+  const stopTrashSweeper = startTrashSweeper();
   server.addHook("agent.open.before", async ({ request }) => {
     if (request.purpose !== "interactive") return;
     const path = await contextRuntimePath(request.provider, request.env.PATH);
     if (path) return { ...request, env: { ...request.env, PATH: path } };
   });
   let preferenceQueue = Promise.resolve();
-  server.handle(panelPreferences, async ({ theme, list, value, add }) => {
+  server.handle(panelPreferences, async ({ theme, language, list, value, add }) => {
     const dir = `${homedir()}/.config/magpie`;
     const file = `${dir}/paseo-panel.json`;
     const readPreferences = async () => {
@@ -44,12 +63,14 @@ export default function contribute(server: PluginServerContext) {
       const saved = JSON.parse(raw);
       const strings = (items: unknown) => Array.isArray(items) ? items.filter(item => typeof item === 'string') : [];
       return { theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
+        language: saved.language === 'en' ? 'en' as const : 'zh' as const,
         models: strings(saved.models), skills: strings(saved.skills), recent: strings(saved.recent) };
     };
-    if (theme || (list && value)) {
+    if (theme || language || (list && value)) {
       const pending = preferenceQueue.then(async () => {
         const saved = await readPreferences();
         if (theme) saved.theme = theme;
+        if (language) saved.language = language;
         if (list && value) {
           const rest = saved[list].filter(item => item !== value);
           saved[list] = add ? [value, ...rest] : rest;
@@ -190,5 +211,5 @@ export default function contribute(server: PluginServerContext) {
     return { ok: r.ok, models, error: r.ok ? null : r.error };
   });
 
-  return () => {};
+  return () => { stopTrashSweeper(); };
 }

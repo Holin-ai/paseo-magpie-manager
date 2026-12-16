@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Pressable,Text,TextInput,View} from 'react-native';
+import {Pressable,Text,TextInput,View} from "./ui";
 export type BalanceDraft={balanceURL:string;balancePath:string;balanceMethod:string;balanceToken:string};
 export function balanceFrom(p:Record<string,unknown>={}):BalanceDraft{return {balanceURL:typeof p.balanceURL==='string'?p.balanceURL:'',balancePath:typeof p.balancePath==='string'?p.balancePath:'',balanceMethod:typeof p.balanceMethod==='string'?p.balanceMethod:'GET',balanceToken:''};}
 export function balancePayload(d:BalanceDraft){if(d.balanceURL){const u=new URL(d.balanceURL.replaceAll('{key}','placeholder'));if(!['https:','http:'].includes(u.protocol))throw new Error('余额查询地址需为 HTTP 或 HTTPS');}const {balanceToken,...rest}=d;return {...rest,...(balanceToken.trim()?{balanceToken:balanceToken.trim()}:{})};}

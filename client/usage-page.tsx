@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "./ui";
 import { useRpc } from '@getpaseo/plugin/client';
-import { officialApi } from '../shared/contracts';
+import { officialApi, usageLogs } from '../shared/contracts';
 import { UsageChart } from './usage-chart';
 import { flow, surface, heading, Tabs, type Colors } from './controls';
 import { object, safeDetail, type Row, rows, value } from './gateway-data';
@@ -87,8 +87,8 @@ function RequestList({data,colors,compact}:{data:Row;colors:Colors;compact:boole
 }
 
 export function DailySummary({colors,revision,compact,onLogs}:Props & {compact:boolean;onLogs:()=>void}) {
-  const usage = useReport('usage?period=1d',revision);
-  const requests = useReport('usage/requests?period=1d&limit=3',revision);
+  const usage = useReport('usage?period=today',revision);
+  const requests = useReport('usage/requests?period=today&limit=3',revision);
   return <>
     <View style={{flexDirection:compact?'column':'row',gap:12}}>
       <View style={{...surface(colors),flex:compact?undefined:2}}><Text style={heading(colors)}>今日用量</Text>{usage.status??<Totals data={usage.data} colors={colors}/>}</View>
@@ -103,16 +103,34 @@ export function DailySummary({colors,revision,compact,onLogs}:Props & {compact:b
 
 export function UsagePage({colors,revision,compact,initialTab}:Props & {compact:boolean;initialTab:string}) {
   const [tab,setTab] = useState(initialTab);
-  const [period,setPeriod] = useState('1d');
+  const [period,setPeriod] = useState('today');
   const [metric,setMetric] = useState('tokens');
   const [dimension,setDimension] = useState('models');
   const [offset,setOffset] = useState(0);
   const [filters,setFilters] = useState<Record<string,string>>({});
   const [picker,setPicker] = useState('');
   const [showCalls,setShowCalls] = useState(false);
+  const [refresh,setRefresh] = useState(0);
+  const [confirmClear,setConfirmClear] = useState(false);
+  const [clearing,setClearing] = useState(false);
+  const [clearNotice,setClearNotice] = useState('');
+  const logRpc = useRpc(usageLogs);
   const logs = tab==='requests';
   const path = logs?`usage/requests?period=${period}&limit=50&offset=${offset}&${new URLSearchParams(filters)}`:`usage?period=${period}`;
-  const {data,status} = useReport(path,revision);
+  const {data,status} = useReport(path,revision+refresh);
+  const deleteLogs = async () => {
+    if (clearing) return;
+    setClearing(true); setClearNotice('');
+    try {
+      const result = await logRpc({action:'clear'});
+      if (!result.ok) throw new Error(result.error||'删除日志失败');
+      setConfirmClear(false);
+      setClearNotice(result.message||'日志已删除');
+      setOffset(0);
+      setRefresh(value=>value+1);
+    } catch (caught) { setClearNotice(String(caught)); }
+    finally { setClearing(false); }
+  };
   const update = (change:Record<string,string>)=>{setFilters({...filters,...change});setOffset(0);setPicker('');};
   const score = (row:Row)=>metric==='tokens'?tokens(row):count(row[metric]);
   const groups = rows(data[dimension]).sort((first,second)=>score(second)-score(first));
@@ -121,10 +139,24 @@ export function UsagePage({colors,revision,compact,initialTab}:Props & {compact:
   return <View style={{gap:14}}>
     <View style={{...flow,justifyContent:'space-between'}}>
       <Tabs colors={colors} active={tab} select={setTab} items={[["overview","概览"],["rank","排行"],["requests","请求日志"]]}/>
-      <Tabs colors={colors} active={period} select={id=>{setOffset(0);setPeriod(id);}} items={[["1d","今天"],["7d","7 天"],["30d","30 天"],["all","全部"]]}/>
+      <Tabs colors={colors} active={period} select={id=>{setOffset(0);setPeriod(id);}} items={[["today","今天"],["7d","7 天"],["30d","30 天"],["all","全部"]]}/>
     </View>
     {logs?<>
-      {button(showCalls?'收起近期网关记录':'查看近期网关记录与原始详情',()=>setShowCalls(!showCalls))}
+      <View style={{...flow,justifyContent:'space-between'}}>
+        {button(showCalls?'收起近期网关记录':'查看近期网关记录与原始详情',()=>setShowCalls(!showCalls))}
+        <Pressable accessibilityRole="button" onPress={()=>{setClearNotice('');setConfirmClear(true);}} style={{padding:11,borderRadius:8,backgroundColor:colors.red+'1f'}}>
+          <Text style={{color:colors.red,fontSize:13}}>删除日志</Text>
+        </Pressable>
+      </View>
+      {confirmClear && <View style={surface(colors)}>
+        <Text style={{color:colors.text,fontSize:14,fontWeight:'600'}}>删除全部请求日志与用量统计？</Text>
+        <Text style={note}>会先备份 Magpie 的 usage.jsonl，再清空全部请求日志并重置用量统计。此操作不可撤销。</Text>
+        <View style={flow}>
+          {button(clearing?'删除中…':'确认删除',()=>void deleteLogs())}
+          {button('取消',()=>setConfirmClear(false))}
+        </View>
+      </View>}
+      {!!clearNotice && <Text accessibilityRole="alert" selectable style={{color:clearNotice.includes('失败')||clearNotice.includes('Error')?colors.red:colors.green,fontSize:12}}>{clearNotice}</Text>}
       {showCalls && <View style={surface(colors)}><Text style={heading(colors)}>近期网关记录 · 不受日志筛选影响</Text><GatewayCalls colors={colors} revision={revision} compact={compact}/></View>}
       <TextInput accessibilityLabel="搜索请求" placeholder="搜索模型、供应商、会话" placeholderTextColor={colors.muted} style={{color:colors.text,backgroundColor:colors.card,padding:12,borderRadius:10}} value={filters.q||''} onChangeText={query=>update({q:query})}/>
       <View style={flow}>{[['agent','Agent'],['provider','供应商'],['purpose','用途']].map(([key,title])=><View key={key}>{button(`${filters[key]||title}  ⌄`,()=>setPicker(picker===key?'':key))}</View>)}</View>

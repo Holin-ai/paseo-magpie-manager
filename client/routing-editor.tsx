@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "./ui";
 import type { Palette } from "./routing-inspector";
 export type EditableGroup = { id: string; name: string; members: string[]; routing?: string; off?: string[]; fast?: string[]; weights?: Record<string, number>; accounts?: string[]; match?: string[]; unlists?: boolean; affinity?: string; firstToken?: number; patience?: number; context?: number; classifier?: string; rules?: unknown[]; [key: string]: unknown };
 type Model = { id: string; name?: string; providerName?: string; context?: number; efforts?: string[]; canFast?: boolean };

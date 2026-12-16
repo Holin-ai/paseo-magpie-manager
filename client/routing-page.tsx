@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "./ui";
 import { RoutingEditor, type EditableGroup, type EditorCatalog } from "./routing-editor";
 import { RoutingInspector, RoutingHistory, canceled, failed, routeStatus, type Route } from "./routing-inspector";
 type Group = { id: string; name: string; members: string[]; routing?: string; disabled?: boolean; auto?: boolean; ref?: string; [key: string]: unknown };

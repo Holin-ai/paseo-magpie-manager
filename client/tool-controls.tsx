@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from "./ui";
 import { flow, heading, surface, type Colors } from './controls';
 import { ProviderIcon } from './provider-icon';
 

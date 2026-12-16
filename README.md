@@ -2,11 +2,11 @@
 
 在 Paseo 桌面端和手机端管理同一台主机上的 **Pi、Codex、Claude Code**：切换模型、分发资源、继续会话并查看用量。
 
-![桌面端：Pi、Codex 和 Claude Code 的接入状态、配置方案和今日用量](docs/desktop.png)
+![桌面端英文界面：Pi、Codex 和 Claude Code 的接入状态、配置方案和今日用量](docs/desktop-en.png)
 
 [使用说明](#使用说明) · [手机预览](#手机预览) · [安装](#安装) · [下载 ZIP](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest)
 
-这是 [Magpie](https://usemagpie.ai/docs/start) 的 Paseo 管理面板，不包含 Magpie 本体。界面显示 **Magpie**，插件注册 ID 和 GitHub 仓库名均为 `paseo-magpie-manager`。手机只需连接已配置好的 Paseo 主机。文中界面使用演示数据。
+这是 [Magpie](https://usemagpie.ai/docs/start) 的 Paseo 管理面板，不包含 Magpie 本体。界面显示 **Magpie**，插件注册 ID 和 GitHub 仓库名均为 `paseo-magpie-manager`。手机只需连接已配置好的 Paseo 主机。界面支持简体中文和 English，可在 **设置 → 语言** 切换。文中界面使用演示数据。
 
 ## 使用说明
 
@@ -29,6 +29,16 @@
 | 迁移项目 | 在支持迁移的 Claude Code 原生项目点 **⋯ → 迁移项目会话**。先关闭相关编辑器和会话，输入新绝对路径并预览。确认前核对会话数、大小及路径。操作覆盖完整项目，包括筛选隐藏的记录。完成后记下恢复清单位置。 |
 | 查看用量 | 打开 **用量** 查看趋势、排行和请求日志。费用估算取决于 Magpie 的统计和定价数据。 |
 
+### 回收站与其他页面
+
+| 功能 | 在哪里操作 |
+| --- | --- |
+| 回收站 | 右上角垃圾桶图标。会话移入回收站后可恢复；保留超过 3 天的条目会自动永久删除，也可手动永久删除单个条目或清空回收站。 |
+| 请求日志 | **用量 → 请求日志**。**用量** 页可清空请求日志并重置统计，清空前自动备份 `usage.jsonl`。 |
+| 社区插件 | **插件** 页列出 `magpie plugin ls` 中的社区插件、版本、启用状态、页面服务端口与探活结果，并提供打开插件页的入口。 |
+| 兼容性自查 | **设置 → 兼容性** 检查 Magpie 升级后的追踪、资源库与回收站文件结构，支持一键修复。 |
+| 语言 | **设置 → 语言** 在简体中文与 English 之间切换，偏好随主机 Magpie 配置保存。 |
+
 ### 上下文工具
 
 打开 **资源库 → RTK / billion-context / context-mode**，分别查看说明、版本并开关 Pi、Codex、Claude Code。手机端在资源库的 **更多** 中找。切换后重启对应 Agent。
@@ -37,7 +47,6 @@
 - **billion-context** 压缩长会话的历史消息；Codex 开关只管理 MCP 接入，需要有可用的本地 `bili` 代理，要压缩模型请求则通过 `bili codex` 启动。
 - **context-mode** 在本地保存和检索工具输出，需要主机提供 Node.js 24.15 或更新版本。
 
-![桌面端资源库：RTK 版本、说明和三个 Agent 开关](docs/rtk-desktop.png)
 
 ### 手机预览
 
@@ -59,11 +68,11 @@ paseo plugin add git:Holin-ai/paseo-magpie-manager --ref main
 
 ### 通过 ZIP 安装
 
-从 [Releases](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) 下载 `paseo-magpie-manager-v0.2.0.zip` 到主机，在下载目录运行。解压后的目录是插件的运行目录，请保留。
+从 [Releases](https://github.com/Holin-ai/paseo-magpie-manager/releases/latest) 下载 `paseo-magpie-manager-v0.3.0.zip` 到主机，在下载目录运行。解压后的目录是插件的运行目录，请保留。
 
 ```bash
 mkdir -p "$HOME/paseo-plugins"
-unzip paseo-magpie-manager-v0.2.0.zip -d "$HOME/paseo-plugins"
+unzip paseo-magpie-manager-v0.3.0.zip -d "$HOME/paseo-plugins"
 paseo plugin add "$HOME/paseo-plugins/paseo-magpie-manager"
 ```
 
@@ -90,7 +99,7 @@ paseo plugin add "$HOME/paseo-plugins/paseo-magpie-manager"
 
 ## 源码与测试
 
-`index.client.tsx` 注册界面，`client/` 包含五个页面和设置。`index.server.ts` 与 `server/` 连接同机 Magpie，`shared/` 定义 RPC。`paseo-plugin.json` 声明插件入口信息和 Paseo 版本要求。
+`index.client.tsx` 注册界面，`client/` 包含 Agent、模型、资源库、会话、用量、插件页面与设置，并提供中英文界面。`index.server.ts` 与 `server/` 连接同机 Magpie，`shared/` 定义 RPC。`paseo-plugin.json` 声明插件入口信息和 Paseo 版本要求。
 
 开发环境建议使用 Node.js 22.23 或更新的兼容版本，配合 npm。以下命令在源码根目录运行。
 

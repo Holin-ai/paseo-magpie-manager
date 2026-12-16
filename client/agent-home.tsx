@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@getpaseo/plugin/client/ui';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, Switch, Text, TextInput, View } from "./ui";
 import { officialIcons } from './official-icons';
 import { flow, heading, surface, Tabs, type Colors } from './controls';
 import { optionId, primaryAgents, type Agent, type Field, type Option, type State } from './panel-data';

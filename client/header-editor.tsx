@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Pressable,Text,TextInput,View} from 'react-native';
+import {Pressable,Text,TextInput,View} from "./ui";
 export function HeaderEditor({value,onChange,colors:c,busy}:{value:string;onChange:(v:string)=>void;colors:{text:string;muted:string;pill:string};busy:boolean}){
  const [json,setJson]=useState(false);const [items,setItems]=useState(()=>Object.entries(JSON.parse(value||'{}') as Record<string,string>).map(([name,value])=>({name,value})));
  const update=(next:typeof items)=>{setItems(next);onChange(JSON.stringify(Object.fromEntries(next.filter(x=>x.name.trim()).map(x=>[x.name.trim(),x.value]))));};

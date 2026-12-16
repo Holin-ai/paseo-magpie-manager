@@ -4,11 +4,12 @@
 import { type PluginAgentPanelProps, useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "./ui";
 import { officialApi, panelPreferences } from "../shared/contracts";
 import { pluginDisplayName } from "../shared/plugin-identity";
 import { officialIcons } from "./official-icons";
 import { MagpieUpdate } from "./magpie-update";
+import { CompatPanel } from "./compat-panel";
 import { modelIds, savedModelIds, formHeaders, preservedProviderSettings } from './provider-form';
 import { ProviderModels } from './provider-models';
 import {ProviderLimits,limitsFrom,limitsPayload} from './provider-limits';
@@ -18,12 +19,16 @@ import {BalanceEditor,balanceFrom,balancePayload} from './balance-editor';
 import {capabilityPayload} from './provider-capabilities';
 import { ProviderAdvanced,emptyAdvanced,advancedFrom,advancedPayload } from './provider-advanced';
 import { providerIcons } from './provider-icons';
+import { customIconLabels } from './custom-icons';
+import { setLanguage } from './i18n';
 import { ProvidersList, type ProviderRow } from './providers-list';
 import { ProviderIcon } from './provider-icon';
-import { I_agents, I_sessions, I_providers, I_usage } from './nav-icons';
+import { I_agents, I_sessions, I_providers, I_usage, I_plugins, I_trash } from './nav-icons';
+import { PluginsPage } from './plugins-page';
 import { RoutingPage } from './routing-page';
 import { LibraryPage } from './library-page';
 import { SessionsPage } from './sessions-page';
+import { TrashPage } from './trash-page';
 import { UsagePage, DailySummary, Balances } from './usage-page';
 import { AgentCards, ModelChoices } from './agent-home';
 import { AgentProfiles } from './agent-profiles';
@@ -34,10 +39,11 @@ import type { Preferences } from '../shared/contracts';
 
 const nav = [
   {id:'agents',label:'Agent',icon:I_agents}, {id:'models',label:'模型',icon:I_providers},
-  {id:'library',label:'资源库',icon:officialIcons.library}, {id:'sessions',label:'会话',icon:I_sessions},
-  {id:'usage',label:'用量',icon:I_usage},
+  {id:'library',label:'资源库',icon:officialIcons.library},
+  {id:'sessions',label:'会话',icon:I_sessions},
+  {id:'usage',label:'用量',icon:I_usage}, {id:'plugins',label:'插件',icon:I_plugins},
 ] as const;
-type Page = typeof nav[number]['id'] | 'settings';
+type Page = typeof nav[number]['id'] | 'settings' | 'trash';
 type Detection={protocol:string;ok:boolean;status?:number;ms?:number;model?:string;error?:string;base?:string};
 type DetectionOutput={results?:Detection[];models?:{model:string;results:Detection[]}[]};
 type Provider = { baseAPI?: "chat"|"responses"|"anthropic"|"gemini"|"decide"; icon?: string; iconFrom?: string; id: string; name: string; chat?: string; anthropic?: string; responses?: string; gemini?:string; decide?:string; models?: unknown[]; key?: string; preset?: string };
@@ -56,8 +62,9 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
   const [usageTab,setUsageTab] = useState('overview');
   const [revision,setRevision] = useState(0);
   const preferences = useRpc(panelPreferences);
-  const [prefs,setPrefs] = useState<Preferences>({theme:'system',models:[],skills:[],recent:[]});
+  const [prefs,setPrefs] = useState<Preferences>({theme:'system',language:'zh',models:[],skills:[],recent:[]});
   const appearance = prefs.theme;
+  useEffect(()=>{setLanguage(prefs.language);},[prefs.language]);
   const savePreference = useCallback((patch:Parameters<typeof preferences>[0])=>{
     void preferences(patch).then(setPrefs).catch(error=>setError(String(error)));
   },[preferences]);
@@ -160,7 +167,7 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
   };
   const go = (target:Page,agent='') => {
     if (busy || page===target) return;
-    if (target==='settings') setPrevious(page);
+    if (target==='settings' || target==='trash') setPrevious(page);
     if (target==='sessions') setAgentFilter(agent || sessionAgents(state?.agents ?? [])[0]?.id || 'pi');
     if (target==='library') setAgentFilter(agent);
     if (target==='models') setModelTab('providers');
@@ -195,6 +202,11 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
       <Icon icon={officialIcons.magpie} size={26} color={c.text}/><Text style={{...text,fontWeight:'700',fontSize:17}}>{pluginDisplayName}</Text>
       {compact?<View style={{flex:1}}/>:navigation}
       {loading?<ActivityIndicator color={c.purple}/>:button('刷新',()=>void refresh())}
+      <Pressable accessibilityRole="button" accessibilityLabel="回收站" disabled={busy}
+        onPress={()=>{ if (page==='trash') { setPage(previous==='trash'?'agents':previous); setSearch(''); setLoadedPath(''); setSection(null); } else go('trash'); }}
+        style={{padding:10,borderRadius:10,backgroundColor:page==='trash'?c.pill:'transparent'}}>
+        <Icon icon={I_trash} color={page==='trash'?c.purple:c.text} size={20}/>
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={page==='settings'?'关闭设置':'设置'} disabled={busy}
         onPress={()=>go(page==='settings'?previous:'settings')} style={{padding:10,borderRadius:10,backgroundColor:page==='settings'?c.pill:'transparent'}}>
         <Icon icon={officialIcons.settings} color={page==='settings'?c.purple:c.text} size={20}/>
@@ -205,7 +217,9 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
       {page==='settings' && <>
         <View style={flow}><Text style={{...text,flex:1,fontSize:18,fontWeight:'600'}}>设置</Text>{button('返回',()=>go(previous))}</View>
         <MagpieUpdate colors={c} refresh={refresh}/>
+        <CompatPanel colors={c}/>
         <View style={{...card,...row}}><Text style={text}>外观</Text><Tabs colors={c} items={[["system","跟随 Paseo"],["light","浅色"],["dark","深色"]]} active={appearance} select={theme=>savePreference({theme:theme as Preferences['theme']})}/></View>
+        <View style={{...card,...row}}><Text style={text}>语言</Text><Tabs colors={c} items={[["zh","简体中文"],["en","English"]]} active={prefs.language} select={language=>savePreference({language:language as Preferences['language']})}/></View>
       </>}
       {page==='agents' && <>
         {state && <AgentCards state={state} colors={c} compact={compact} busy={busy} open={setDetail} select={setPicker} jump={go}
@@ -231,6 +245,8 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
         favorites={prefs.skills} favorite={value=>savePreference({list:'skills',value,add:!prefs.skills.includes(value)})}/>}
       {page==='sessions' && loadedPath===path && !!section && <SessionsPage key={path} data={section} agents={sessionAgents(state?.agents ?? [])} agent={agentFilter} colors={c} wide={width>=980} changeAgent={setAgentFilter}/>}
       {page==='usage' && <UsagePage colors={c} compact={compact} revision={revision} initialTab={usageTab}/>}
+      {page==='plugins' && <PluginsPage colors={c} compact={compact} revision={revision}/>}
+      {page==='trash' && <TrashPage colors={c} compact={compact} revision={revision}/>}
     </ScrollView>
     {compact && navigation}
     {picker && modal(true,()=>setPicker(null),`${picker.agent.name} · ${picker.field.label}`,<>
@@ -251,7 +267,7 @@ export function MagpieManagerPanel({ theme }: Pick<PluginAgentPanelProps, "theme
       <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{button('检测协议',()=>void providerInspect(false))}{button('逐个检测已选模型',()=>void providerInspect(false,true))}</View>
       {!!providerResult&&<Text selectable style={muted}>{providerResult}</Text>}{detections&&<View style={{gap:8}}>{detections.models?.length?detections.models.map(m=><View key={m.model} style={{gap:6}}><Text style={{...text,fontWeight:'600'}}>{m.model}</Text>{m.results.map((r,i)=>detectionRow(r,`${m.model}:${i}`))}</View>):detections.results?.map((r,i)=>detectionRow(r,String(i)))}{!detections.results?.length&&!detections.models?.length&&<Text style={muted}>检测未返回结果。</Text>}</View>}</>)}
       {providerField('API 密钥',<><View style={{flexDirection:'row',gap:10,alignItems:'center'}}><TextInput accessibilityLabel="供应商 API 密钥" value={form.key} onChangeText={v=>setForm({...form,key:v})} style={{...input,flex:1,minWidth:0}} placeholder={form.id?'留空保留原密钥':'粘贴 API 密钥'} placeholderTextColor={c.muted} autoCapitalize="none" autoCorrect={false} secureTextEntry={!showKey}/>{button(showKey?'隐藏':'显示',()=>setShowKey(!showKey))}</View><Text style={muted}>保存在服务器 ~/.config/magpie/providers.json，仅服务器用户可读。不读取 shell 中的任何内容。</Text></>)}
-      {providerField('图标',<><View style={{flexDirection:'row',gap:10,alignItems:'center',flexWrap:'wrap'}}><ProviderIcon icon={form.icon} name={form.name||'中转'} color={c.text} size={32}/>{button('获取站点图标',()=>{const current=form;if(!current.url.trim()){setError('先填写 Base URL');return;}setBusy(true);setError('');void call('icons/favicon',{url:current.url,name:current.name}).then(value=>{const icon=(value as {icon?:string}).icon;if(!icon)throw new Error('站点未返回图标');setForm(previous=>previous.url===current.url&&previous.name===current.name?{...previous,icon,iconFrom:''}:previous);}).catch(e=>setError(String(e))).finally(()=>setBusy(false));})}{button('图片地址…',()=>setImageUrlOpen(!imageUrlOpen))}{button('内置图标',()=>setIconPicker(!iconPicker))}{button('使用名称默认图标',()=>setForm({...form,icon:'',iconFrom:''}))}</View>{imageUrlOpen&&<View style={{gap:8}}><TextInput accessibilityLabel="图标图片地址" autoCapitalize="none" value={imageUrl} onChangeText={setImageUrl} placeholder="https://example.com/icon.png" placeholderTextColor={c.muted} style={input}/>{button('使用图片地址',()=>{let url:string;try{const parsed=new URL(imageUrl);if(parsed.protocol!=='https:')throw new Error();url=parsed.href;}catch{setError('填写 HTTPS 图片地址');return;}setBusy(true);setError('');void call('icons/url',{url,base:form.url,name:form.name}).then(value=>{const result=value as {icon?:string;failed?:string};if(result.failed)throw new Error(result.failed);if(!result.icon)throw new Error('未返回图片图标');setForm(v=>({...v,icon:result.icon!,iconFrom:url}));setImageUrlOpen(false);}).catch(e=>setError(String(e))).finally(()=>setBusy(false));})}</View>}{iconPicker&&<View style={{gap:8}}><TextInput accessibilityLabel="搜索内置图标" placeholder="查找图标…" placeholderTextColor={c.muted} value={iconSearch} onChangeText={setIconSearch} style={input}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[...new Set([...vendors.presets.map(p=>p.icon),...providerIcons])].filter((name):name is string=>!!name&&name!=='generic'&&!name.includes(':')&&name.toLowerCase().includes(iconSearch.toLowerCase())).sort().map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={`内置图标 ${name}`} accessibilityState={{selected:form.icon===name}} disabled={busy} onPress={()=>{setForm(v=>({...v,icon:name,iconFrom:''}));setIconPicker(false);}} style={{padding:8,borderWidth:1,borderColor:form.icon===name?c.purple:c.line,borderRadius:7,alignItems:'center',gap:4,width:100}}><ProviderIcon icon={name} name={name} color={c.text}/><Text numberOfLines={1} style={{...muted,fontSize:11}}>{name}</Text></Pressable>)}</View></View>}</>)}
+      {providerField('图标',<><View style={{flexDirection:'row',gap:10,alignItems:'center',flexWrap:'wrap'}}><ProviderIcon icon={form.icon} name={form.name||'中转'} color={c.text} size={32}/>{button('获取站点图标',()=>{const current=form;if(!current.url.trim()){setError('先填写 Base URL');return;}setBusy(true);setError('');void call('icons/favicon',{url:current.url,name:current.name}).then(value=>{const icon=(value as {icon?:string}).icon;if(!icon)throw new Error('站点未返回图标');setForm(previous=>previous.url===current.url&&previous.name===current.name?{...previous,icon,iconFrom:''}:previous);}).catch(e=>setError(String(e))).finally(()=>setBusy(false));})}{button('图片地址…',()=>setImageUrlOpen(!imageUrlOpen))}{button('内置图标',()=>setIconPicker(!iconPicker))}{button('使用名称默认图标',()=>setForm({...form,icon:'',iconFrom:''}))}</View>{imageUrlOpen&&<View style={{gap:8}}><TextInput accessibilityLabel="图标图片地址" autoCapitalize="none" value={imageUrl} onChangeText={setImageUrl} placeholder="https://example.com/icon.png" placeholderTextColor={c.muted} style={input}/>{button('使用图片地址',()=>{let url:string;try{const parsed=new URL(imageUrl);if(parsed.protocol!=='https:')throw new Error();url=parsed.href;}catch{setError('填写 HTTPS 图片地址');return;}setBusy(true);setError('');void call('icons/url',{url,base:form.url,name:form.name}).then(value=>{const result=value as {icon?:string;failed?:string};if(result.failed)throw new Error(result.failed);if(!result.icon)throw new Error('未返回图片图标');setForm(v=>({...v,icon:result.icon!,iconFrom:url}));setImageUrlOpen(false);}).catch(e=>setError(String(e))).finally(()=>setBusy(false));})}</View>}{iconPicker&&<View style={{gap:8}}><TextInput accessibilityLabel="搜索内置图标" placeholder="查找图标…" placeholderTextColor={c.muted} value={iconSearch} onChangeText={setIconSearch} style={input}/><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[...new Set([...vendors.presets.map(p=>p.icon),...providerIcons])].filter((name):name is string=>!!name&&name!=='generic'&&!name.includes(':')&&(`${name} ${customIconLabels[name]??''}`).toLowerCase().includes(iconSearch.toLowerCase())).sort().map(name=><Pressable key={name} accessibilityRole="button" accessibilityLabel={`内置图标 ${customIconLabels[name]||name}`} accessibilityState={{selected:form.icon===name}} disabled={busy} onPress={()=>{setForm(v=>({...v,icon:name,iconFrom:''}));setIconPicker(false);}} style={{padding:8,borderWidth:1,borderColor:form.icon===name?c.purple:c.line,borderRadius:7,alignItems:'center',gap:4,width:100}}><ProviderIcon icon={name} name={name} color={c.text}/><Text numberOfLines={1} style={{...muted,fontSize:11}}>{customIconLabels[name]||name}</Text></Pressable>)}</View></View>}</>)}
       <ProviderModels models={listedModels} value={form.models} onChange={models=>setForm(v=>({...v,models}))} busy={busy} colors={c}/>
       {providerField('模型',<><View style={{flexDirection:'row',gap:8,alignItems:'center'}}><TextInput accessibilityLabel="供应商模型 ID" placeholder="模型 ID，逗号分隔" placeholderTextColor={c.muted} value={form.models} onChangeText={v=>setForm({...form,models:v})} style={{...input,flex:1,minWidth:0}} autoCapitalize="none"/>{button('获取模型',()=>void providerInspect(true))}</View><Text style={muted}>可选：获取后勾选或直接填写模型 ID；新增时留空由 Magpie 自动获取；编辑时显示当前选择，清空表示不选择模型。</Text></>)}
       {providerField('',<>{button(`${advancedProvider?'⌄':'›'} 高级`,()=>setAdvancedProvider(!advancedProvider))}{advancedProvider&&<><HeaderEditor key={form.id||'new'} value={headerDraft} onChange={setHeaderDraft} colors={c} busy={busy}/><ProviderAdvanced provider={vendors.providers.find(p=>p.id===form.id) as unknown as Record<string,unknown>} value={advancedDraft} onChange={setAdvancedDraft} colors={c} busy={busy}/><ProviderLimits provider={vendors.providers.find(p=>p.id===form.id) as unknown as Record<string,unknown>} value={limitsDraft} onChange={setLimitsDraft} colors={c} busy={busy} rateEditor={<RateWindows value={rateWindows} onChange={setRateWindows} colors={c} busy={busy}/>} balanceEditor={<BalanceEditor value={balance} onChange={setBalance} colors={c} busy={busy} check={form.id?async body=>call('provider/balance',{id:form.id,...body,headers:formHeaders(headerDraft)}):undefined}/>}/></>}{button(`${moreEndpoints?'⌄':'›'} 更多端点`,()=>setMoreEndpoints(!moreEndpoints))}{moreEndpoints&&['chat','responses','anthropic','gemini','decide','catalog'].filter(k=>k!==form.protocol).map(k=><View key={k} style={{gap:6}}><Text style={muted}>{({chat:'OpenAI 地址',responses:'Responses 地址',anthropic:'Anthropic 地址',gemini:'Gemini 地址',decide:'System One 地址',catalog:'目录'} as Record<string,string>)[k]}</Text><TextInput accessibilityLabel={`额外端点 ${k}`} autoCapitalize="none" value={endpointDraft[k]??(k==='catalog'?String((vendors.providers.find(p=>p.id===form.id) as unknown as {catalog?:string})?.catalog??''):'')} onChangeText={v=>setEndpointDraft(d=>({...d,[k]:v}))} style={input}/></View>)}</>)}
