@@ -6,5 +6,6 @@ export const customIcons: Record<string, string> = {
 
 // Display names shown under icons in the picker; keys stay unchanged for saved providers.
 export const customIconLabels: Record<string, string> = {
+  "openai-diamond": "CLI Proxy API",
   "pirate-skull": "𝑻𝑮𝑵𝑬𝑿",
 };

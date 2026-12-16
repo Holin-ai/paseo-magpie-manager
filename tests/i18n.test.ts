@@ -24,6 +24,7 @@ const translate = (text: string): string => {
 assert.equal(translations['设置'], 'Settings');
 assert.equal(translations['语言'], 'Language');
 assert.equal(translations['外观'], 'Appearance');
+assert.equal(customIconLabels['openai-diamond'], 'CLI Proxy API');
 assert.equal(customIconLabels['pirate-skull'], '𝑻𝑮𝑵𝑬𝑿');
 assert.equal(translate('删除 tgnex？依赖此供应商的模型将失去此入口。'), 'Delete tgnex? Models using this provider will lose this endpoint.');
 assert.equal(translate('加载更多 · 20/100'), 'Load more · 20/100');
