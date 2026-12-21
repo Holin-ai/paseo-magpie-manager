@@ -1,4 +1,4 @@
-# Magpie TS 0.5.0 验收说明
+# Magpie 0.5.0 验收说明
 
 测试主机为 Linux ARM64，Paseo 0.21.5，插件测试使用 Node.js 22。归档只有一个版本。面板、Agent 适配器、网关、扫描、会话、路由与脱敏均在 TypeScript 工程中。发行时把 JSONC、TOML、YAML 和 RE2JS 解析依赖编成 JS，用户侧无需构建。其他 CPU 和 Linux 发行版尚未实机验证。
 
