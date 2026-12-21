@@ -103,7 +103,7 @@ export function SessionGroupActions({cwd, members, colors, post, reload, notify,
           <Text selectable style={text}>迁移至 {preview.to}</Text>
           <Text style={note}>保留原始文件和恢复清单，历史消息内容不变。</Text>
         </View>}
-        <Text style={note}>迁移整个项目，包括搜索隐藏的会话。请先关闭该项目的 Claude Code 和编辑器会话。已有的目标会话不会被覆盖。</Text>
+        <Text style={note}>仅迁移插件目录中已停止活动的 Claude 会话，包含搜索隐藏项。请先关闭相关会话。目标已有记录或源目录包含附加文件时会停止。</Text>
       </>}
       {!!message && <Text selectable accessibilityRole="alert" style={{color:colors.red}}>{message}</Text>}
     </SessionDialog>}

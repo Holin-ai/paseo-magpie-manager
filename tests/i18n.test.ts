@@ -28,6 +28,7 @@ assert.equal(customIconLabels['openai-diamond'], 'CLI Proxy API');
 assert.equal(customIconLabels['pirate-skull'], '𝑻𝑮𝑵𝑬𝑿');
 assert.equal(translate('删除 tgnex？依赖此供应商的模型将失去此入口。'), 'Delete tgnex? Models using this provider will lose this endpoint.');
 assert.equal(translate('加载更多 · 20/100'), 'Load more · 20/100');
+assert.equal(translate('策略：智能 · 总耗时 1.25 s · 首 Token 0.03 s · 输出 20 tokens'), 'Strategy: Smart · Total 1.25 s · First token 0.03 s · Output 20 tokens');
 assert.equal(translate('3 个模型 · 5 条最近请求 · 五种 API'), '3 models · 5 recent requests · five APIs');
 assert.equal(translate('输入 10 · 输出 20 · 缓存读取 30 · 写入 4'), 'Input 10 · Output 20 · Cache read 30 · Cache write 4');
 assert.equal(translate('输入 0 · 输出 0　—'), 'Input 0 · Output 0 —');

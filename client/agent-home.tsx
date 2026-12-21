@@ -3,7 +3,7 @@ import { Icon } from '@getpaseo/plugin/client/ui';
 import { Pressable, Switch, Text, TextInput, View } from "./ui";
 import { officialIcons } from './official-icons';
 import { flow, heading, surface, Tabs, type Colors } from './controls';
-import { optionId, primaryAgents, type Agent, type Field, type Option, type State } from './panel-data';
+import { optionId, preferredAgents, type Agent, type Field, type Option, type State } from './panel-data';
 import type { Preferences } from '../shared/contracts';
 
 type Picker = { agent:Agent; field:Field };
@@ -11,16 +11,17 @@ export function AgentCards({state,colors,compact,busy,connect,open,select,jump}:
   state:State; colors:Colors; compact:boolean; busy:boolean; connect:(agent:Agent,on:boolean)=>void;
   open:(agent:Agent)=>void; select:(picker:Picker)=>void; jump:(page:'library'|'sessions',agent:string)=>void;
 }) {
-  const [expanded,setExpanded] = useState(false);
-  const others = state.agents.filter(agent=>!primaryAgents.includes(agent.id));
-  const visible = primaryAgents.flatMap(id=>state.agents.filter(agent=>agent.id===id));
-  if (expanded) visible.push(...others);
+  // Magpie TS discovers the complete list at runtime. Keep its preferred
+  // built-in order when present, then append plugin and community Agents.
+  const visible = [...state.agents].sort((a,b)=>{
+    const ai = preferredAgents.indexOf(a.id), bi = preferredAgents.indexOf(b.id);
+    return (ai < 0 ? preferredAgents.length : ai) - (bi < 0 ? preferredAgents.length : bi);
+  });
   const note = {color:colors.muted,fontSize:12};
   return <View style={{gap:12}}>
     <View style={flow}><Text style={{...heading(colors),flex:1}}>Agent</Text>
-      {!!others.length && <Pressable onPress={()=>setExpanded(!expanded)} accessibilityRole="button" style={{padding:8}}><Text style={note}>{expanded?'收起其他 Agent':`其他 Agent · ${others.length}  ›`}</Text></Pressable>}
     </View>
-    {!state.agents.length && <Text style={note}>Magpie 未发现可用的 Agent</Text>}
+    {!state.agents.length && <Text style={note}>Magpie TS 未发现可用的 Agent</Text>}
     <View style={{flexDirection:compact?'column':'row',flexWrap:compact?'nowrap':'wrap',gap:12}}>{visible.map(agent=>{
       const id = agent.id;
       const card = {...surface(colors),flexGrow:compact?0:1,flexBasis:compact?undefined:'30%' as const,minWidth:0};
@@ -29,7 +30,7 @@ export function AgentCards({state,colors,compact,busy,connect,open,select,jump}:
           <Icon icon={officialIcons[id]??officialIcons[agent.icon??'']??'Terminal'} size={26} color={colors.text}/>
           <View style={{flex:1,gap:4}}><Text style={heading(colors)}>{agent.name}</Text>
             <Text style={{...note,color:agent.wired?colors.green:colors.muted}}>{agent.wired?'● 已接入':'○ 未接入'}</Text></View>
-          <Switch disabled={busy} accessibilityLabel={`${agent.name} 接入 Magpie`} trackColor={{true:colors.green,false:colors.line}} value={!!agent.wired} onValueChange={on=>connect(agent,on)}/>
+          <Switch disabled={busy} accessibilityLabel={`${agent.name} 接入 Magpie TS`} trackColor={{true:colors.green,false:colors.line}} value={!!agent.wired} onValueChange={on=>connect(agent,on)}/>
         </View>
         <View style={{borderRadius:10,backgroundColor:colors.pill,paddingHorizontal:10}}>
           {agent.fields.filter(field=>['model','effort'].includes(field.key)).map(field=>{

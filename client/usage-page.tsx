@@ -4,7 +4,7 @@ import { useRpc } from '@getpaseo/plugin/client';
 import { officialApi, usageLogs } from '../shared/contracts';
 import { UsageChart } from './usage-chart';
 import { flow, surface, heading, Tabs, type Colors } from './controls';
-import { object, safeDetail, type Row, rows, value } from './gateway-data';
+import { formatSeconds, object, safeDetail, type Row, rows, value } from './gateway-data';
 
 type Props = {colors:Colors; revision:number};
 const count = (number:unknown)=>Number(number)||0;
@@ -30,7 +30,7 @@ function useReport(path:string,revision:number) {
 }
 
 function Totals({data,colors}:{data:Row;colors:Colors}) {
-  const stats = [['请求',short(count(data.calls))],['Token',short(tokens(data))],['已知费用',money(data.cost)],['失败',String(count(data.errors))]];
+  const stats = [['请求',short(count(data.calls))],['Token',short(tokens(data))],['已知费用',data.unpriced===data.calls?'—':money(data.cost)],['失败',String(count(data.errors))]];
   return <View style={flow}>{stats.map(([label,amount])=><View key={label} style={{flexBasis:112,flexGrow:1,gap:5,paddingVertical:5}}>
     <Text style={{color:colors.muted,fontSize:12}}>{label}</Text><Text style={{...heading(colors),fontSize:20}}>{amount}</Text>
   </View>)}</View>;
@@ -74,7 +74,7 @@ function RequestList({data,colors,compact}:{data:Row;colors:Colors;compact:boole
         <View style={{flex:1,gap:5}}><Text numberOfLines={1} style={{color:colors.text,fontWeight:'500'}}>{value(entry.model)||'未知模型'}</Text>
           <Text numberOfLines={1} style={note}>{[time?.toLocaleTimeString()||value(entry.time),value(entry.agentName||entry.agent),value(entry.providerName||entry.provider)].filter(Boolean).join(' · ')}</Text></View>
         {!compact && !entry.callId && <Text style={note}>输入 {short(count(entry.in))} · 输出 {short(count(entry.out))}　{entry.priced?money(entry.cost):'—'}</Text>}
-        <View style={{alignItems:'flex-end',gap:4}}><Text style={{...note,color:count(status)>=400?colors.red:colors.green}}>{status}</Text><Text style={note}>{count(entry.ms)} ms</Text></View>
+        <View style={{alignItems:'flex-end',gap:4}}><Text style={{...note,color:count(status)>=400?colors.red:colors.green}}>{status}</Text><Text style={note}>{formatSeconds(entry.ms)}</Text></View>
         <Text style={note}>›</Text>
       </Pressable>;
     })}
@@ -150,7 +150,7 @@ export function UsagePage({colors,revision,compact,initialTab}:Props & {compact:
       </View>
       {confirmClear && <View style={surface(colors)}>
         <Text style={{color:colors.text,fontSize:14,fontWeight:'600'}}>删除全部请求日志与用量统计？</Text>
-        <Text style={note}>会先备份 Magpie 的 usage.jsonl，再清空全部请求日志并重置用量统计。此操作不可撤销。</Text>
+        <Text style={note}>会先备份 Magpie TS 的 usage.jsonl，再清空全部请求日志并重置用量统计。此操作不可撤销。</Text>
         <View style={flow}>
           {button(clearing?'删除中…':'确认删除',()=>void deleteLogs())}
           {button('取消',()=>setConfirmClear(false))}
@@ -163,7 +163,7 @@ export function UsagePage({colors,revision,compact,initialTab}:Props & {compact:
       {!!picker && <Tabs colors={colors} active={filters[picker]||''} select={id=>update({[picker]:id})} items={[["","全部"],...((data[picker+'s'] as (Row|string)[])||[]).map(item=>typeof item==='string'?[item,item]:[value(item.id),value(item.name||item.id)])]}/>}
       <View style={{...flow,justifyContent:'space-between'}}>
         <Tabs colors={colors} active={filters.failed?'failed':filters.retried?'retry':''} select={id=>update({failed:id==='failed'?'1':'',retried:id==='retry'?'1':''})} items={[["","全部"],["failed","失败"],["retry","重试后成功"]]}/>
-        <Tabs colors={colors} active={filters.via||''} select={via=>update({via})} items={[["","所有来源"],["gateway","网关"],["session","本地"]]}/>
+        <Tabs colors={colors} active={filters.via||''} select={via=>update({via})} items={[["","所有来源"],["gateway","网关"]]}/>
       </View>
       {status??<View style={surface(colors)}><Text style={heading(colors)}>共 {count(data.total)} 条请求</Text><Totals data={data} colors={colors}/>
         <RequestList data={data} colors={colors} compact={compact}/>

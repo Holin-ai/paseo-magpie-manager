@@ -2,6 +2,12 @@ export type Row = Record<string, unknown>;
 export const object = (v: unknown): Row => v && typeof v === 'object' && !Array.isArray(v) ? v as Row : {};
 export const rows = (v: unknown): Row[] => Array.isArray(v) ? v.map(object) : [];
 export const value = (v: unknown) => typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+export function formatSeconds(ms: unknown): string {
+  const raw = value(ms).trim();
+  const duration = Number(raw);
+  if (!raw || !Number.isFinite(duration) || duration < 0) return '—';
+  return `${(Math.round(duration / 10) / 100).toFixed(2)} s`;
+}
 export function gatewayModels(data: unknown) {
   const d = object(data), g = object(d.gateway);
   return [

@@ -11,7 +11,7 @@ type RTKStatus = {
   version?: string;
   install?: string;
   offPath?: boolean;
-  agents?: {id: string; on: boolean; blocked?: string; noHook?: boolean}[];
+  agents?: {id: string; name?: string; icon?: string; on: boolean; blocked?: string; noHook?: boolean}[];
   gain?: {saved: number; pct: number; commands: number};
   note?: string;
 };
@@ -42,13 +42,19 @@ export function RTKPage({colors}: {colors: Colors}) {
 
   useEffect(() => { void run(); }, []);
 
-  const agents = (data?.agents ?? []).map(({id, on, blocked, noHook}) => ({
+  const agents = (data?.agents ?? []).map(({id, name, icon, on, blocked, noHook}) => ({
     agent: id,
+    name,
+    icon,
     on,
     blocked: !on ? blocked || (noHook ? '当前 Agent 不支持 RTK 钩子。' : !data?.path ? '请先安装 RTK。' : undefined) : undefined,
   }));
   const title = data?.version ? `RTK ${data.version}` : 'RTK';
-  const installation = data ? data.path || '尚未安装 RTK。可通过 Magpie 安装，或到官网下载。' : busy ? '正在读取主机状态' : '主机状态未确认';
+  const installation = data ? data.path || '尚未安装 RTK，请通过官网下载。' : busy ? '正在读取主机状态' : '主机状态未确认';
+  const openSite = (url: string) => {
+    setError('');
+    void openExternalUrl(url).catch(() => setError('无法打开 RTK 官网。'));
+  };
 
   return <View style={{gap: 18}}>
     <ToolCard name={title} description="RTK 精简 Agent 执行的命令输出，减少模型读取的 token。" colors={colors} iconBackground="#303139"
@@ -56,12 +62,9 @@ export function RTKPage({colors}: {colors: Colors}) {
       <Text selectable style={toolNote(colors)}>{installation}</Text>
       {!!data?.install && !data.path && <Text selectable style={toolNote(colors)}>{data.install}</Text>}
       <View style={flow}>
-        {!!data && <ToolButton title={data.path ? '更新 RTK' : '安装 RTK'} colors={colors} disabled={busy}
-          onPress={() => void run(data.path ? 'library/rtk/upgrade' : 'library/rtk/install', {})}/>}
-        <ToolButton title="获取 RTK ↗" colors={colors} link onPress={() => {
-          setError('');
-          void openExternalUrl('https://www.rtk-ai.app/').catch(() => setError('无法打开 RTK 官网。'));
-        }}/>
+        {!!data?.path && <ToolButton title="更新 RTK ↗" colors={colors} link
+          onPress={() => openSite('https://github.com/rtk-ai/rtk/releases/latest')}/>}
+        <ToolButton title="获取 RTK ↗" colors={colors} link onPress={() => openSite('https://www.rtk-ai.app/')}/>
         <ToolButton title="重新检测" colors={colors} disabled={busy} onPress={() => void run()}/>
         {data?.offPath && <ToolButton title="加入 Agent PATH" colors={colors} disabled={busy} onPress={() => void run('library/rtk/path', {})}/>}
         {busy && <ActivityIndicator color={colors.green}/>}

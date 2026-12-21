@@ -1,9 +1,9 @@
 {
   "id": "paseo-magpie-manager",
   "name": "Magpie",
-  "description": "在 Paseo 管理 Agent、模型、资源库、会话和用量。需要在同一主机上安装 Magpie 并启用 Web 管理服务。",
+  "description": "Paseo 内的 TypeScript 模型网关、Agent 管理、资源库、会话、用量与脱敏。",
   "icon": "icon.png",
   "requirements": {
-    "paseo": ">=0.15.0"
+    "paseo": ">=0.21.5"
   }
 }

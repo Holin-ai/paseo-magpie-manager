@@ -1,14 +1,5 @@
-node_modules
+node_modules/
 dist/
-coverage/
-*.zip
-*.tar.gz
-.env
-.env.*
-*.env
-paseo-web-key
-paseo-panel.json
-*.pem
-*.key
 *.log
-.DS_Store
+.verify-backup*/
+.agy-backup*/

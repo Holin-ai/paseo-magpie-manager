@@ -1,76 +1,9 @@
-/**
- * shared/contracts.ts — RPC contracts for paseo-magpie-manager.
- * Server side spawns the local `magpie` CLI; client side renders the panel.
- */
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
-const updateStatus = z.object({
-  phase: z.enum(["idle", "checking", "available", "current", "installing", "updated", "failed"]),
-  version: z.string(),
-  target: z.string(),
-  message: z.string(),
-});
-
-export type UpdateStatus = z.infer<typeof updateStatus>;
-
-const compatItem = z.object({
-  id: z.string(),
-  title: z.string(),
-  state: z.enum(["ok", "degraded", "broken"]),
-  detail: z.string(),
-  fixable: z.boolean(),
-  counted: z.boolean(),
-  repaired: z.boolean().optional(),
-});
-const compatRepair = z.object({ id: z.string(), ok: z.boolean(), action: z.string(), detail: z.string() });
-
-export const magpieCompat = defineRpc({
-  name: "magpie.compat",
-  input: z.object({
-    action: z.enum(["status", "check", "repair"]),
-    ids: z.array(z.string()).optional(),
-  }),
-  output: z.object({
-    at: z.string(),
-    version: z.string(),
-    items: z.array(compatItem),
-    ok: z.number(),
-    total: z.number(),
-    score: z.number(),
-    upgraded: z.object({ from: z.string(), to: z.string(), repaired: z.number() }).nullable(),
-    repairs: z.array(compatRepair),
-  }),
-});
-export type CompatReport = z.infer<typeof magpieCompat.output>;
-export const magpieUpdate = defineRpc({
-  name: "magpie.update",
-  input: z.discriminatedUnion("action", [
-    z.object({ action: z.literal("status") }),
-    z.object({ action: z.literal("check") }),
-    z.object({ action: z.literal("install"), target: z.string().min(1) }),
-  ]),
-  output: updateStatus,
-});
-
-export const contextTools = defineRpc({
-  name: "magpie.library.context-tools",
-  input: z.object({ tool: z.enum(["billion-context", "context-mode"]) }).and(z.discriminatedUnion("action", [
-    z.object({ action: z.literal("status") }),
-    z.object({ action: z.literal("install") }),
-    z.object({ action: z.literal("toggle"), agent: z.enum(["claude", "codex", "pi"]), on: z.boolean() }),
-  ])),
-  output: z.object({
-    version: z.string().optional(),
-    agents: z.array(z.object({ agent: z.string(), on: z.boolean().nullable(), blocked: z.string().optional() })),
-    message: z.string().optional(),
-  }),
-});
-
-export type ContextToolRequest = z.infer<typeof contextTools.input>;
-export type ContextToolStatus = z.infer<typeof contextTools.output>;
-
 const preferences = z.object({
+  hostAgents: z.boolean().optional(),
+  gatewayAddress: z.string().optional(),
   theme: z.enum(["system", "light", "dark"]).default("system"),
   language: z.enum(["zh", "en"]).default("zh"),
   models: z.array(z.string()).default([]),
@@ -79,20 +12,26 @@ const preferences = z.object({
 });
 export type Preferences = z.infer<typeof preferences>;
 export const panelPreferences = defineRpc({
-  name: "magpie.panel.preferences",
+  name: "magpie-ts.panel.preferences",
   input: z.object({ theme: z.enum(["system", "light", "dark"]).optional(),
     language: z.enum(["zh", "en"]).optional(),
     list: z.enum(["skills", "models", "recent"]).optional(), value: z.string().min(1).optional(), add: z.boolean().optional() }),
   output: preferences,
 });
 
+export const reconcilePiCatalog = defineRpc({
+  name: "magpie-ts.pi.reconcile",
+  input: z.object({}).strict(),
+  output: z.object({ ok: z.boolean() }),
+});
+
 export const officialApi = defineRpc({
-  name: "magpie.official",
+  name: "magpie-ts.official",
   input: z.object({ path: z.string(), method: z.enum(["GET", "POST"]).default("GET"), body: z.unknown().optional() }),
   output: z.object({ ok: z.boolean(), data: z.unknown().optional(), error: z.string().nullable() }),
 });
 export const usageLogs = defineRpc({
-  name: "magpie.usage.logs",
+  name: "magpie-ts.usage.logs",
   input: z.object({ action: z.literal("clear") }),
   output: z.object({ ok: z.boolean(), backup: z.string().nullable(), error: z.string().nullable(), message: z.string() }),
 });
@@ -109,7 +48,7 @@ const trashItem = z.object({
 });
 export type TrashItem = z.infer<typeof trashItem>;
 export const magpieTrash = defineRpc({
-  name: "magpie.trash",
+  name: "magpie-ts.trash",
   input: z.discriminatedUnion("action", [
     z.object({ action: z.literal("list") }),
     z.object({ action: z.literal("restore"), key: z.string().min(1) }),
@@ -126,86 +65,11 @@ export const magpieTrash = defineRpc({
 });
 export type TrashReport = z.infer<typeof magpieTrash.output>;
 
-export const ProviderSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  host: z.string().nullable(),
-  models: z.number().nullable(),
-  usedBy: z.array(z.string()).default([]),
-});
-
-export const listProviders = defineRpc({
-  name: "magpie.list",
-  input: z.object({}),
-  output: z.object({
-    ok: z.boolean(),
-    providers: z.array(ProviderSchema),
-    raw: z.string().nullable(),
-    error: z.string().nullable(),
-  }),
-});
-
-export const addProvider = defineRpc({
-  name: "magpie.add",
-  input: z.object({
-    name: z.string(),
-    key: z.string(),
-    baseUrl: z.string().optional(),
-  }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const removeProvider = defineRpc({
-  name: "magpie.rm",
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const testProvider = defineRpc({
-  name: "magpie.test",
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const setProviderKey = defineRpc({
-  name: "magpie.setkey",
-  input: z.object({ id: z.string(), key: z.string() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const quotas = defineRpc({
-  name: "magpie.quotas",
-  input: z.object({}),
-  output: z.object({ ok: z.boolean(), body: z.string(), error: z.string().nullable() }),
-});
-
-export const presets = defineRpc({
-  name: "magpie.presets",
-  input: z.object({}),
-  output: z.object({
-    ok: z.boolean(),
-    presets: z.array(z.object({
-      label: z.string(),
-      id: z.string(),
-      group: z.string(),
-    })),
-    error: z.string().nullable(),
-  }),
-});
-
-export const webUiUrl = defineRpc({
-  name: "magpie.webui",
-  input: z.object({}),
-  output: z.object({ url: z.string(), up: z.boolean() }),
-});
-
 const pluginProvider = z.object({
   id: z.string(),
   name: z.string(),
   models: z.number().nullable(),
-  state: z.string(),
   signedIn: z.boolean(),
-  loginCommand: z.string(),
 });
 
 const pluginPage = z.object({
@@ -220,6 +84,7 @@ const pluginItem = z.object({
   name: z.string(),
   version: z.string().nullable(),
   enabled: z.boolean(),
+  loadError: z.string().optional(),
   provides: z.array(z.string()),
   page: pluginPage.nullable(),
   providers: z.array(pluginProvider),
@@ -228,77 +93,94 @@ const pluginItem = z.object({
 export type PluginItem = z.infer<typeof pluginItem>;
 
 export const magpiePlugins = defineRpc({
-  name: "magpie.plugins",
+  name: "magpie-ts.plugins",
   input: z.discriminatedUnion("action", [
     z.object({ action: z.literal("list") }),
     z.object({ action: z.literal("toggle"), spec: z.string().min(1), on: z.boolean() }),
+    z.object({ action: z.literal("add"), spec: z.string().trim().min(1) }),
+    z.object({ action: z.literal("remove"), spec: z.string().min(1) }),
     z.object({ action: z.literal("reload"), spec: z.string().min(1) }),
   ]),
   output: z.object({
     ok: z.boolean(),
     items: z.array(pluginItem),
     bun: z.string().nullable(),
-    webPluginsUrl: z.string(),
     error: z.string().nullable(),
     message: z.string(),
   }),
 });
 export type PluginReport = z.infer<typeof magpiePlugins.output>;
 
-export const quotaJson = defineRpc({
-  name: "magpie.quota.json",
-  input: z.object({}),
-  output: z.object({ ok: z.boolean(), body: z.string(), error: z.string().nullable() }),
+// Only send masking metadata to Paseo. The engine also knows the original
+// values, request excerpts and the full settings, none of which belong here.
+const maskRule = z.object({
+  kind: z.string().max(24),
+  prefix: z.string().max(64).optional(),
+  regex: z.string().max(300).optional(),
 });
-
-export const listAgents = defineRpc({
-  name: "magpie.agents",
-  input: z.object({}),
+const maskRules = z.array(maskRule).max(32);
+const maskKey = z.string().regex(/^[1-9][0-9]{0,18}$/);
+const maskSummary = z.object({
+  requests: z.number(), n: z.number(), putBack: z.number(), notPutBack: z.number(),
+  blocked: z.number().optional(), warned: z.number().optional(), unread: z.number().optional(),
+  kinds: z.array(z.object({name:z.string(), n:z.number()})).nullish(),
+  checked: z.array(z.object({name:z.string(), looked:z.number(), whole:z.number().optional()})).nullish(),
+});
+const maskRecord = z.object({
+  key: maskKey, t:z.string(), what:z.string(), agent:z.string().optional(),
+  provider:z.string().optional(), model:z.string().optional(), n:z.number(),
+  blocked:z.boolean().optional(), held:z.boolean().optional(),
+  back:z.record(z.string(),z.number()).optional(),
+  values:z.array(z.object({
+    k:z.string(), p:z.string(), n:z.number(), a:z.string().optional(), img:z.boolean().optional(),
+  })).optional(),
+});
+export const masking = defineRpc({
+  name: "magpie-ts.masking",
+  input: z.discriminatedUnion("action", [
+    z.object({action:z.literal("read"), days:z.union([z.literal(1),z.literal(7),z.literal(30)]), before:maskKey.optional()}),
+    z.object({action:z.literal("set"), field:z.enum(["redact","redactPersonal"]), on:z.boolean()}),
+    z.object({action:z.literal("rules"), previous:maskRules, rules:maskRules}),
+    z.object({action:z.literal("preview"), text:z.string().min(1).max(2000)}),
+  ]),
   output: z.object({
-    ok: z.boolean(),
-    agents: z.array(z.object({
-      name: z.string(),
-      detail: z.string(),
-      detected: z.boolean(),
+    settings:z.object({
+      redact:z.boolean(), redactPersonal:z.boolean(), rules:maskRules,
+      bypass:z.array(z.string()), exceptions:z.boolean(), words:z.boolean(), inactive:z.boolean(),
+    }).optional(),
+    summary:maskSummary.optional(), records:z.array(maskRecord).optional(), more:z.boolean().optional(),
+    preview:z.object({text:z.string(),off:z.boolean(),hits:z.array(z.object({kind:z.string(),action:z.string().optional()}))}).optional(),
+  }),
+});
+export type MaskRequest = z.infer<typeof masking.input>;
+export type MaskResult = z.infer<typeof masking.output>;
+export type MaskRule = z.infer<typeof maskRule>;
+
+export const localSkills = defineRpc({
+  name: "magpie-ts.local-skills",
+  input: z.object({}).strict(),
+  output: z.object({
+    roots: z.array(z.object({ label: z.string(), path: z.string() })),
+    items: z.array(z.object({
+      name: z.string(), path: z.string(), roots: z.array(z.number().int().nonnegative()),
     })),
-    error: z.string().nullable(),
+    skipped: z.number(), truncated: z.boolean(),
   }),
 });
+export type LocalSkillScan = z.infer<typeof localSkills.output>;
 
-export const setAgentModel = defineRpc({
-  name: "magpie.agent.setmodel",
-  input: z.object({ agent: z.string(), model: z.string() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const listGroups = defineRpc({
-  name: "magpie.groups",
-  input: z.object({}),
+// No configuration bodies, command lines, endpoints or credentials cross RPC.
+export const localResources = defineRpc({
+  name: "magpie-ts.local-resources",
+  input: z.object({}).strict(),
   output: z.object({
-    ok: z.boolean(),
-    groups: z.array(z.object({ id: z.string(), raw: z.string() })),
-    error: z.string().nullable(),
+    skipped: z.number().int().nonnegative(),
+    items: z.array(z.object({
+      kind: z.enum(["servers","hooks","subagents","instructions"]),
+      agent: z.string(), name: z.string(), file: z.string(),
+      transport: z.enum(["stdio","HTTP","SSE"]).optional(),
+      disabled: z.boolean().optional(), count: z.number().int().positive().optional(),
+    })),
   }),
 });
-
-export const addGroup = defineRpc({
-  name: "magpie.group.add",
-  input: z.object({ name: z.string(), models: z.string(), routing: z.string().optional() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const removeGroup = defineRpc({
-  name: "magpie.group.rm",
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean(), output: z.string(), error: z.string().nullable() }),
-});
-
-export const listModels = defineRpc({
-  name: "magpie.models",
-  input: z.object({}),
-  output: z.object({
-    ok: z.boolean(),
-    models: z.array(z.string()),
-    error: z.string().nullable(),
-  }),
-});
+export type LocalResources = z.infer<typeof localResources.output>;

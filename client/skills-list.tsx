@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from "./ui";
-import { flow, heading, surface, Tabs, type Colors } from './controls';
-import { agentLabels, changeTargets, primaryAgents } from './panel-data';
+import { flow, surface, Tabs, type Colors } from './controls';
+import { agentLabels, changeTargets, skillAgents } from './panel-data';
 import { SkillInstall } from './skill-install';
 
 export type Item = { name:string; agents?:string[]; [key:string]:unknown };
@@ -21,7 +21,7 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
   const library = data as {skills?:Item[];foundSkills?:Item[];agents:{id:string;name:string;skills?:string}[]};
   const managed = library.skills??[];
   const found = library.foundSkills??[];
-  const [source,setSource] = useState(()=>managed.some(item=>!agent||item.agents?.includes(agent))||!found.length?'library':'local');
+  const [source,setSource] = useState('host');
   const [query,setQuery] = useState('');
   const [onlyStars,setOnlyStars] = useState(false);
   const [page,setPage] = useState(0);
@@ -29,7 +29,9 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
   const [review,setReview] = useState('');
   const [error,setError] = useState('');
   const local = source==='local';
-  const agents = primaryAgents.flatMap(id=>library.agents.filter(item=>item.id===id && item.skills!==''));
+  const agents = skillAgents(library.agents);
+  const names = new Map(library.agents.map(agent => [agent.id, agent.name]));
+  const displayAgent = (id:string) => names.get(id) || agentLabels[id] || id;
   const allowed = agents.map(item=>item.id);
   const term = query.trim().toLowerCase();
   const stars = new Set(favorites);
@@ -41,6 +43,7 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
   const pages = Math.max(1,Math.ceil(items.length/pageSize));
   const current = Math.min(page,pages-1);
   const visible = items.slice(current*pageSize,(current+1)*pageSize);
+  useEffect(()=>{if (local && !found.length) setSource('library');},[local,found.length]);
   useEffect(()=>{setPage(0);setReview('');},[agent,query,onlyStars,source]);
   const note = {color:colors.muted,fontSize:12,lineHeight:18};
   const button = (label:string,onPress:()=>void,active=false)=><Pressable accessibilityRole="button" disabled={busy} onPress={onPress}
@@ -67,14 +70,17 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
     {current+1<pages?button('下一页',()=>setPage(current+1)):<View/>}
   </View>;
   return <View style={{gap:12}}>
-    <View style={flow}><Text style={{...heading(colors),flex:1}}>Skills</Text><SkillInstall colors={colors} agents={agents} act={act}/></View>
+    <Tabs colors={colors} items={[["host","本机技能"],["library",`技能库 ${publicItems.length}`],...(found.length?[["local",`待导入 ${localItems.length}`]]:[])]}
+      active={source} select={setSource} disabled={busy}/>
+    <SkillInstall inline={source==='host'} agent={agent} installed={managed.map(item=>item.name)} colors={colors} agents={agents} act={act}/>
+    {source!=='host' && <>
     <View style={flow}><TextInput accessibilityLabel="搜索技能" placeholder="搜索名称、描述" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery}
       style={{flex:1,minWidth:110,padding:11,borderRadius:9,backgroundColor:colors.card,color:colors.text}}/>
       {button(onlyStars?'★ 已收藏':'☆ 收藏',()=>setOnlyStars(!onlyStars),onlyStars)}</View>
-    <Tabs colors={colors} items={[["library",`技能库 ${publicItems.length}`],["local",`本机已有 ${localItems.length}`]]} active={source} select={setSource} disabled={busy}/>
+
     {!!staged.size && <View style={surface(colors)}>
       <View style={flow}><Text style={{...note,flexGrow:1}}>待分发 · {staged.size} 项</Text>{button('清空',()=>{setStaged(new Map());setReview('');})}{button('应用更改',()=>setReview('apply'),true)}</View>
-      {review==='apply' && <><ScrollView nestedScrollEnabled style={{maxHeight:200}}>{[...staged].map(([name,targets])=><Text key={name} style={note}>{name} → {targets.map(id=>agentLabels[id]||id).join('、')||'撤回全部分发'}</Text>)}</ScrollView>
+      {review==='apply' && <><ScrollView nestedScrollEnabled style={{maxHeight:200}}>{[...staged].map(([name,targets])=><Text key={name} style={note}>{name} → {targets.map(displayAgent).join('、')||'撤回全部分发'}</Text>)}</ScrollView>
         <View style={flow}>{button('取消',()=>setReview(''))}{button('确认应用',()=>void run(()=>apply(staged)),true)}</View></>}
     </View>}
     {local && !!items.length && <View style={flow}><Text style={{...note,flex:1}}>导入技能库后可管理分发</Text>{button('导入筛选结果',()=>setReview('import'))}</View>}
@@ -90,10 +96,10 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
         <View style={{...flow,flexWrap:'nowrap'}}><View style={{flex:1,minWidth:0,gap:4}}>
           <Text numberOfLines={2} style={{fontWeight:'600',color:colors.text}}>{item.name}{staged.has(item.name)?'  · 待应用':''}</Text>
           {!!item.description && <Text numberOfLines={2} style={note}>{String(item.description)}</Text>}
-        </View><Pressable accessibilityRole="button" accessibilityLabel={`收藏技能 ${item.name}`} onPress={()=>favorite(item.name)} style={{padding:9}}>
+        </View><Pressable accessibilityRole="button" accessibilityLabel={`${stars.has(item.name)?"取消收藏技能":"收藏技能"} ${item.name}`} onPress={()=>favorite(item.name)} style={{padding:9}}>
           <Text style={{fontSize:20,color:stars.has(item.name)?colors.purple:colors.muted}}>{stars.has(item.name)?'★':'☆'}</Text></Pressable></View>
         <View style={{...flow,justifyContent:'space-between'}}>
-          {local?<Text style={note}>{item.agents?.map(id=>agentLabels[id]||id).join('、')}</Text>:<View style={flow}>{agents.map(({id})=><View key={id}>{button(agentLabels[id],()=>toggle(item,id),targets.includes(id))}</View>)}</View>}
+          {local?<Text style={note}>{item.agents?.map(displayAgent).join('、')}</Text>:<View style={flow}>{agents.map(({id,name})=><View key={id}>{button(name||displayAgent(id),()=>toggle(item,id),targets.includes(id))}</View>)}</View>}
           <View style={flow}>{local?button('导入',()=>void run(()=>act('library/skills/import',{name:item.name}))):button('编辑正文',()=>open(item))}
             {!local && !!item.source && button('更新',()=>update(item))}
             {!staged.has(item.name) && button('移除',()=>remove(item,local))}
@@ -101,5 +107,6 @@ export function SkillsList({data,colors,agent,act,apply,open,remove,update,favor
         </View>
       </View>;
     })}</View>
+    </>}
   </View>;
 }

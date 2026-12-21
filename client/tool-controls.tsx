@@ -27,15 +27,9 @@ export function ToolButton({title, colors, onPress, disabled, link}: {
   </Pressable>;
 }
 
-const toolAgents = [
-  { id: 'claude', name: 'Claude Code', icon: 'claudecode-color' },
-  { id: 'codex', name: 'Codex', icon: 'codex-color' },
-  { id: 'pi', name: 'Pi', icon: 'pi' },
-] as const;
-
 export function ToolAgentSwitches({name, colors, agents, busy, onToggle}: {
-  name: string; colors: Colors; agents: {agent: string; on: boolean | null; blocked?: string}[]; busy: boolean;
-  onToggle: (agent: typeof toolAgents[number]['id'], on: boolean) => void;
+  name: string; colors: Colors; agents: {agent: string; name?: string; icon?: string; on: boolean | null; blocked?: string}[]; busy: boolean;
+  onToggle: (agent: string, on: boolean) => void;
 }) {
   return <View style={{gap: 12}}>
     <View style={{...flow, justifyContent: 'space-between'}}>
@@ -43,10 +37,10 @@ export function ToolAgentSwitches({name, colors, agents, busy, onToggle}: {
       <Text style={toolNote(colors)}>切换后需重启对应 Agent</Text>
     </View>
     <View style={{...surface(colors), padding: 0, gap: 0}}>
-      {toolAgents.map(({id, name: agentName, icon}, index) => {
-        const state = agents.find(item => item.agent === id);
+      {agents.map(({agent:id, name:agentName = id, icon}, index) => {
+        const state = agents[index];
         return <View key={id} style={{flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, minHeight: 68, borderTopWidth: index ? 1 : 0, borderColor: colors.line}}>
-          <ProviderIcon icon={icon} name={agentName} color={colors.text}/>
+          <ProviderIcon icon={icon ?? id} name={agentName} color={colors.text}/>
           <View style={{flex: 1, gap: 4}}>
             <Text style={{color: colors.text, fontSize: 15, fontWeight: '600'}}>{agentName}</Text>
             {!!state?.blocked && <Text style={toolNote(colors)}>{state.blocked}</Text>}

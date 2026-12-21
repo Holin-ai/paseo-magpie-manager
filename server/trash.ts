@@ -1,4 +1,4 @@
-import { officialRequest } from "./official-api.ts";
+import { officialRequest } from "./engine.ts";
 
 export const TRASH_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 30 * 60 * 1000;
@@ -51,7 +51,7 @@ export async function sweepTrash(now = Date.now()): Promise<{ purged: string[]; 
     const result = await officialRequest("sessions/purge", "POST", { keys }) as { purged?: unknown };
     const purged = Array.isArray(result?.purged)
       ? result.purged.filter((key): key is string => typeof key === "string")
-      : keys;
+      : [];
     return { purged, error: null };
   } catch (error) {
     return { purged: [], error: String(error) };

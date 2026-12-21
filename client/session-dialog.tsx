@@ -51,7 +51,7 @@ export function CarryDialog({session, targets, colors, close, post}: {
       const output = target.convert ? await post('sessions/carry', {
         agent:session.agent, id:session.id, to:target.agent, open:false,
       }) as {command?:string} : target;
-      if (!output.command) throw new Error('Magpie 未返回继续命令');
+      if (!output.command) throw new Error('Magpie TS 未返回继续命令');
       setResult(output.command);
       try { await copyText(output.command); }
       catch { setError('自动复制失败，请手动复制下方命令。'); }
@@ -74,7 +74,7 @@ export function CarryDialog({session, targets, colors, close, post}: {
         <Icon icon={officialIcons[item.agent === 'claude' ? 'claudecode-color' : item.agent] ?? officialIcons[item.icon || ''] ?? 'Terminal'} size={22} color={colors.text}/>
         <View style={{flex:1,gap:3}}>
           <Text style={{color:colors.text,fontWeight:'600'}}>{item.name}</Text>
-          <Text style={note}>{item.convert ? '用当前对话新建会话，保留原会话' : '直接复制继续命令'}</Text>
+          <Text style={note}>{item.convert ? '导出对话并生成继续命令，保留原会话' : '直接复制继续命令'}</Text>
         </View>
         {active && <Text style={{color:colors.purple}}>✓</Text>}
       </Pressable>;

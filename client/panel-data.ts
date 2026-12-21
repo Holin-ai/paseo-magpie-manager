@@ -1,9 +1,18 @@
-export const primaryAgents = ['pi', 'codex', 'claude'];
-export const isAgent = (id: string) => id.toLowerCase() !== 'paseo';
+// Magpie's state is the source of truth. The preferred order is only a
+// presentation hint and never adds an Agent that Magpie did not return.
+export const preferredAgents = ['pi', 'claude', 'codex'];
+export const isAgent = (id: string) => {
+  const value = id.trim().toLowerCase();
+  return !!value && value !== 'paseo' && value !== 'magpie';
+};
 export const agentLabels: Record<string,string> = { pi:'Pi', codex:'Codex', claude:'Claude Code' };
 export type Option = { value: string; label?: string; note?: string; group?: string; ref?: string };
-export type Field = { key: string; label: string; value: string; options: Option[] };
-export type Agent = { id: string; name: string; icon?: string; wired?: boolean; path: string; fields: Field[] };
+export type Field = { key: string; label: string; value: string; options: Option[]; gone?: string; unserved?: (Option & {why: string; pick?: boolean})[] };
+export type Agent = { id: string; name: string; icon?: string; wired?: boolean; path: string; fields: Field[];
+  // Agent-specific resource capabilities returned by Magpie's library view.
+  skills?: string; mcp?: string; projectHooks?: boolean; projectSubagents?: boolean;
+  hook?: boolean; subagent?: boolean; [key: string]: unknown;
+};
 export type Profile = {
   name: string;
   inUse?: boolean;
@@ -12,18 +21,22 @@ export type Profile = {
 };
 export type State = { agents: Agent[]; profiles: Profile[] };
 type WireState = {
-  agents?: (Omit<Agent,'fields'> & { cliMissing?: boolean; fields?: (Omit<Field,'options'> & { list?: number; options?: Option[] })[] })[];
+  agents?: ({ id: string; name?: string; icon?: string; wired?: boolean; path: string; cliMissing?: boolean;
+    [key: string]: unknown; fields?: (Omit<Field,'options'> & { list?: number; options?: Option[] })[] })[];
   profiles?: State['profiles']; optionLists?: number[][]; options?: Option[];
 };
 
 export function normalizeState(data: WireState): State {
-  const agents = (data.agents ?? []).filter(agent => isAgent(agent.id) && !agent.cliMissing).map(agent => ({ ...agent, name: agentLabels[agent.id] ?? agent.name,
+  const agents = (data.agents ?? []).filter(agent => isAgent(agent.id) && !agent.cliMissing).map(agent => {
+    const name = typeof agent.name === 'string' && agent.name ? agent.name : agentLabels[agent.id] || agent.id;
+    return ({ ...agent, name,
     fields: (agent.fields ?? []).map(field => {
       const indices = data.optionLists?.[(field.list ?? 0) - 1] ?? [];
       const options = field.options ?? indices.map(index => data.options?.[index]);
       return { ...field, options: options.filter((option): option is Option => typeof option?.value === 'string') };
     }),
-  }));
+  } as Agent);
+  });
   return { agents, profiles: data.profiles ?? [] };
 }
 
@@ -44,16 +57,23 @@ export function profilePreview(profile: Profile, agents: Agent[]) {
   return rows;
 }
 
+// Match the capabilities returned by Magpie for this installation.
+export function libraryAgents<T extends {id:string; name:string}>(agents:T[]) {
+  const seen = new Set<string>();
+  return agents.filter(a => isAgent(a.id) && !seen.has(a.id) && (seen.add(a.id), true));
+}
+
+export function skillAgents<T extends {id:string; name:string; skills?:string}>(agents:T[]) {
+  return libraryAgents(agents).filter(a=>!!a.skills);
+}
+
 export function changeTargets(original: string[], updated: string[], allowed: string[]) {
   return [...new Set([...original.filter(id => !allowed.includes(id)), ...updated.filter(id => allowed.includes(id))])];
 }
 
 export function sessionAgents(agents: Agent[]) {
-  const installed = new Map(agents.map(agent => [agent.id, agent]));
-  return [...new Set([...primaryAgents, ...installed.keys()])].flatMap(id => {
-    const agent = installed.get(id);
-    return agent ? [agent] : [];
-  });
+  const seen = new Set<string>();
+  return agents.filter(agent => isAgent(agent.id) && !seen.has(agent.id) && (seen.add(agent.id), true));
 }
 
 export function carryTargets<T extends { agent: string; convert?: boolean; command?: string }>(
